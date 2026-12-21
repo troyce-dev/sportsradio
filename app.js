@@ -9,6 +9,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
 
+  const PINNED = ['weei', 'sportshub'];   // always shown first, in this order
   const SOON_MIN = 30;           // a game starting within this many minutes counts as "starting soon"
   const POLL_MS = 60 * 1000;     // how often to re-check scoreboards
   const RB_HOSTS = ['de1', 'fi1', 'de2', 'nl1'].map((h) => `https://${h}.api.radio-browser.info`);
@@ -44,6 +45,8 @@
     checkSleepForGameEnd();
   }
 
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
   // Summarise a station's game today: { state: 'in'|'soon'|'pre'|'post', text, start }
   function gameFor(st) {
     let best = null;
@@ -55,6 +58,10 @@
         if (!teams.some((c) => (c.team?.displayName || '').endsWith(team))) continue;
         let state = ev.status?.type?.state || 'pre';
         const start = new Date(ev.date);
+        // ESPN shows next season's opener during the off-season: only count games that are
+        // on now, scheduled for today, or finished within the last few hours.
+        if (state === 'pre' && !sameDay(start, new Date())) continue;
+        if (state === 'post' && Date.now() - start > 8 * 3600e3) continue;
         if (state === 'pre' && start - Date.now() < SOON_MIN * 60000) state = 'soon';
         const away = teams.find((c) => c.homeAway === 'away') || teams[1];
         const home = teams.find((c) => c.homeAway === 'home') || teams[0];
@@ -97,21 +104,25 @@
   }
 
   function render() {
-    const withGame = STATIONS.map((s) => ({ s, g: gameFor(s) }));
+    const all = STATIONS.map((s) => ({ s, g: gameFor(s) }));
+    const pinned = PINNED.map((id) => all.find((x) => x.s.id === id)).filter(Boolean);
+    const withGame = all.filter((x) => !pinned.includes(x));
     const byDist = (a, b) => a.s.dist - b.s.dist || a.s.name.localeCompare(b.s.name);
     const onAir = withGame.filter((x) => x.g && (x.g.state === 'in' || x.g.state === 'soon'))
       .sort((a, b) => (a.g.state === 'in' ? 0 : 1) - (b.g.state === 'in' ? 0 : 1) || byDist(a, b));
     const later = withGame.filter((x) => x.g && x.g.state === 'pre').sort(byDist);
     const rest = withGame.filter((x) => !onAir.includes(x) && !later.includes(x)).sort(byDist);
+    $('pinned-list').innerHTML = pinned.map((x) => card(x.s)).join('');
     $('live-section').hidden = !onAir.length;
     $('live-list').innerHTML = onAir.map((x) => card(x.s)).join('');
     $('later-section').hidden = !later.length;
     $('later-list').innerHTML = later.map((x) => card(x.s)).join('');
     $('list').innerHTML = rest.map((x) => card(x.s)).join('');
     $('all-heading').textContent = onAir.length || later.length ? 'All other stations, closest to Boston first' : 'Stations, closest to Boston first';
-    const n = onAir.filter((x) => x.g.state === 'in').length;
+    const n = all.filter((x) => x.g && x.g.state === 'in').length;
+    const nLater = all.filter((x) => x.g && x.g.state === 'pre').length;
     $('status').textContent = checkFailed ? 'Could not reach the scoreboard. Showing stations by distance.'
-      : lastCheck ? `${n ? `${n} station${n > 1 ? 's' : ''} with a live game` : 'No live games right now'}${later.length ? ` · ${later.length} later today` : ''} · checked ${lastCheck.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+      : lastCheck ? `${n ? `${n} station${n > 1 ? 's' : ''} with a live game` : 'No live games right now'}${nLater ? ` · ${nLater} later today` : ''} · checked ${lastCheck.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
       : 'Checking for live games…';
     updatePlayer();
   }
@@ -164,7 +175,9 @@
 
   function candidates(st) {
     if (overrides[st.id]) return [overrides[st.id]];
-    return found[st.id]?.urls || [];
+    const list = st.stream ? [st.stream] : [];
+    for (const u of found[st.id]?.urls || []) if (!list.includes(u)) list.push(u);
+    return list;
   }
 
   // ---------- playback ----------
@@ -180,7 +193,7 @@
     render();
     if (!audio.src || audio.src === location.href) { audio.src = SILENT; audio.play().catch(() => {}); }
     let list = candidates(st);
-    if (!list.length || (!overrides[st.id] && Date.now() - (found[st.id]?.at || 0) > KEEP)) {
+    if (!list.length || (!overrides[st.id] && !st.stream && Date.now() - (found[st.id]?.at || 0) > KEEP)) {
       await findStreams(st);
       if (my !== attempt) return;
       list = candidates(st);

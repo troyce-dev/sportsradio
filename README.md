@@ -1,7 +1,8 @@
 # Game Radio
 
 Sports radio on your phone, with a flagship station for every NFL, MLB and NBA team.
-Stations carrying a live game (or one starting within 30 minutes) go to the top, closest to
+WEEI 93.7 and 98.5 The Sports Hub always stay on top. Next come stations carrying a live game
+(or one starting within 30 minutes), closest to
 Boston first. Games later today come next, then every other station by distance. Includes a
 sleep timer.
 

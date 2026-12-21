@@ -1,11 +1,12 @@
 // Station list: one flagship station for every NFL, MLB and NBA team (plus a few extras).
 // Edit this file to fix a team, add a station, or change how its stream is found.
 //
-// Each station: [id, name, call letters / dial, city, teams, tunein]
+// Each station: [id, name, call letters / dial, city, teams, tunein, stream]
 //   teams   list of [league, team nickname], e.g. ['mlb', 'Red Sox'].
 //           The nickname must match the end of ESPN's team name ("Boston Red Sox").
 //   tunein  what to search for on TuneIn to find the stream (usually the call letters),
 //           or a TuneIn station id like 's12345' if you know it.
+//   stream  (optional) a direct stream address, tried before TuneIn.
 //
 // Team radio deals change. Lines marked "check" were the least certain when this was made.
 
@@ -38,7 +39,7 @@ const CITIES = {
 
 const RAW = [
   ['sportshub', '98.5 The Sports Hub', 'WBZ-FM 98.5', 'Boston, MA', [['nfl', 'Patriots'], ['nba', 'Celtics'], ['nhl', 'Bruins'], ['mls', 'Revolution']], 'WBZ-FM'],
-  ['weei', 'WEEI 93.7', 'WEEI-FM 93.7', 'Boston, MA', [['mlb', 'Red Sox']], 'WEEI-FM'],
+  ['weei', 'WEEI 93.7', 'WEEI-FM 93.7', 'Boston, MA', [['mlb', 'Red Sox']], 'WEEI-FM', 'https://live.amperwave.net/direct/audacy-weeifmaac-imc'],
   ['wfan', 'WFAN Sports Radio', 'WFAN 660 AM / 101.9 FM', 'New York, NY', [['mlb', 'Yankees'], ['nfl', 'Giants'], ['nba', 'Nets']], 'WFAN'], // Nets: check
   ['espnny', 'ESPN New York 880', 'WHSQ 880 AM', 'New York, NY', [['mlb', 'Mets'], ['nfl', 'Jets'], ['nba', 'Knicks'], ['nhl', 'Rangers']], 'WHSQ'],
   ['wip', 'SportsRadio 94WIP', 'WIP-FM 94.1', 'Philadelphia, PA', [['nfl', 'Eagles'], ['mlb', 'Phillies']], 'WIP-FM'],
@@ -98,9 +99,9 @@ const RAW = [
   ['kiro', 'Seattle Sports 710', 'KIRO 710 AM', 'Seattle, WA', [['nfl', 'Seahawks'], ['mlb', 'Mariners']], 'KIRO 710'],
 ];
 
-window.STATIONS = RAW.map(([id, name, dial, city, teams, tunein]) => {
+window.STATIONS = RAW.map(([id, name, dial, city, teams, tunein, stream]) => {
   const [lat, lon] = CITIES[city] || [];
-  return { id, name, dial, city, lat, lon, teams, tunein };
+  return { id, name, dial, city, lat, lon, teams, tunein, stream };
 }).concat([
   // National networks: no distance, listed last.
   { id: 'espnradio', name: 'ESPN Radio', dial: 'National', city: 'National network', teams: [], tunein: 'ESPN Radio' },
