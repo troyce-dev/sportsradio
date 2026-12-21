@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Game Radio">
+  <meta name="theme-color" content="#0c2340">
+  <title>Game Radio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="top">
+      <h1>Game Radio</h1>
+      <button id="refresh" class="ghost" aria-label="Check for live games">Refresh</button>
+    </div>
+    <p id="status">Checking for live games…</p>
+  </header>
+
+  <main>
+    <section id="live-section" hidden>
+      <h2>On the air now</h2>
+      <ul id="live-list" class="list"></ul>
+    </section>
+    <section>
+      <h2 id="all-heading">Stations, closest to Boston first</h2>
+      <ul id="list" class="list"></ul>
+    </section>
+    <p class="note">Game times come from ESPN's public scoreboard. Some leagues block game broadcasts on internet
+      streams outside the team's home area; if a game won't play, try the station's own site.</p>
+  </main>
+
+  <footer id="player" hidden>
+    <div class="now">
+      <button id="play" class="play" aria-label="Play">▶</button>
+      <div class="meta">
+        <strong id="now-name"></strong>
+        <span id="now-detail"></span>
+      </div>
+      <button id="sleep" class="sleep" aria-label="Sleep timer">Sleep</button>
+    </div>
+  </footer>
+
+  <dialog id="sleep-dialog">
+    <form method="dialog">
+      <h3>Sleep timer</h3>
+      <p class="sub">Turn the radio off after…</p>
+      <div class="grid" id="sleep-options"></div>
+      <label class="custom">Custom minutes
+        <input id="sleep-custom" type="number" inputmode="numeric" min="1" max="600" placeholder="e.g. 20">
+        <button type="button" id="sleep-custom-go">Set</button>
+      </label>
+      <div class="row">
+        <button value="cancel" class="ghost">Close</button>
+        <button type="button" id="sleep-off" class="ghost">Turn timer off</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="station-dialog">
+    <form method="dialog">
+      <h3 id="sd-name"></h3>
+      <p class="sub" id="sd-sub"></p>
+      <p id="sd-teams"></p>
+      <a id="sd-site" href="#" target="_blank" rel="noopener">Open the station's own player</a>
+      <label>Stream address (leave blank to find it automatically)
+        <input id="sd-stream" type="url" placeholder="https://…">
+      </label>
+      <p class="sub" id="sd-current"></p>
+      <div class="row">
+        <button value="cancel" class="ghost">Close</button>
+        <button type="button" id="sd-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <audio id="audio" preload="none"></audio>
+
+  <script src="stations.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
