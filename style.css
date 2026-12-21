@@ -71,3 +71,6 @@ label.custom input { width: 7em; margin: 0; }
 .row { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
 #sd-site { color: var(--accent); display: inline-block; margin-top: 4px; }
 @media (prefers-reduced-motion: no-preference) { .st { transition: background 0.2s; } }
+.filters { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 2px; scrollbar-width: none; }
+.filters button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+.filters button[aria-pressed="true"] { background: var(--accent); color: #0c2340; border-color: var(--accent); font-weight: 700; }

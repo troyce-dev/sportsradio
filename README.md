@@ -1,6 +1,7 @@
 # Game Radio
 
-Sports radio on your phone, with a flagship station for every NFL, MLB and NBA team.
+Sports radio on your phone, with a flagship station for every NFL, MLB and NBA team and every
+Big Ten and SEC football program. Filter buttons narrow the list to one league.
 WEEI 93.7 and 98.5 The Sports Hub always stay on top. Next come stations carrying a live game
 (or one starting within 30 minutes), closest to
 Boston first. Games later today come next, then every other station by distance. Includes a
@@ -19,8 +20,8 @@ sleep timer.
 
 ## How it works
 
-- **Live games**: ESPN's public scoreboard for the NFL, MLB, NBA (plus NHL and MLS for the
-  Boston teams) is checked every minute. A station is live when one of its teams is playing.
+- **Live games**: ESPN's public scoreboard for the NFL, MLB, NBA, college football (all FBS
+  games, so bowls and the playoff count), plus NHL and MLS for the Boston teams, is checked every minute. A station is live when one of its teams is playing.
 - **Streams**: `api/stream.js` runs on Vercel and asks TuneIn for the station's current stream
   address (TuneIn does not let web pages ask directly). If TuneIn has nothing, the page tries
   radio-browser.info. Tap **⋯** on a station to open it on TuneIn or paste your own stream address.

@@ -13,6 +13,7 @@
 window.LEAGUES = {
   nfl: { label: 'NFL', path: 'football/nfl' },
   mlb: { label: 'MLB', path: 'baseball/mlb' },
+  ncaaf: { label: 'CFB', path: 'football/college-football', query: 'groups=80' },  // groups=80: all FBS games
   nba: { label: 'NBA', path: 'basketball/nba' },
   nhl: { label: 'NHL', path: 'hockey/nhl' },
   mls: { label: 'MLS', path: 'soccer/usa.1' },
@@ -35,6 +36,14 @@ const CITIES = {
   'Las Vegas, NV': [36.1699, -115.1398], 'Los Angeles, CA': [34.0522, -118.2437], 'San Diego, CA': [32.7157, -117.1611],
   'San Francisco, CA': [37.7749, -122.4194], 'Sacramento, CA': [38.5816, -121.4944], 'Portland, OR': [45.5152, -122.6784],
   'Seattle, WA': [47.6062, -122.3321],
+  'Champaign, IL': [40.1164, -88.2434], 'Bloomington, IN': [39.1653, -86.5264], 'Des Moines, IA': [41.5868, -93.625],
+  'Lincoln, NE': [40.8136, -96.7026], 'Columbus, OH': [39.9612, -82.9988], 'Eugene, OR': [44.0521, -123.0868],
+  'State College, PA': [40.7934, -77.86], 'West Lafayette, IN': [40.4259, -86.9081], 'New Brunswick, NJ': [40.4862, -74.4518],
+  'Madison, WI': [43.0731, -89.4012], 'Birmingham, AL': [33.5186, -86.8104], 'Little Rock, AR': [34.7465, -92.2896],
+  'Auburn, AL': [32.6099, -85.4808], 'Gainesville, FL': [29.6516, -82.3248], 'Lexington, KY': [38.0406, -84.5037],
+  'Baton Rouge, LA': [30.4515, -91.1871], 'Starkville, MS': [33.4504, -88.8184], 'Columbia, MO': [38.9517, -92.3341],
+  'Oxford, MS': [34.3665, -89.5192], 'Columbia, SC': [34.0007, -81.0348], 'Knoxville, TN': [35.9606, -83.9207],
+  'Austin, TX': [30.2672, -97.7431], 'College Station, TX': [30.628, -96.3344],
 };
 
 const RAW = [
@@ -45,7 +54,7 @@ const RAW = [
   ['wip', 'SportsRadio 94WIP', 'WIP-FM 94.1', 'Philadelphia, PA', [['nfl', 'Eagles'], ['mlb', 'Phillies']], 'WIP-FM'],
   ['fanatic', '97.5 The Fanatic', 'WPEN 97.5', 'Philadelphia, PA', [['nba', '76ers']], 'WPEN'],
   ['wbal', 'WBAL / 98 Rock', 'WBAL 1090 AM / WIYY 97.9', 'Baltimore, MD', [['mlb', 'Orioles'], ['nfl', 'Ravens']], 'WBAL'],
-  ['thefan1067', '106.7 The Fan', 'WJFK-FM 106.7', 'Washington, DC', [['nfl', 'Commanders'], ['mlb', 'Nationals'], ['nba', 'Wizards']], 'WJFK-FM'], // Wizards: check
+  ['thefan1067', '106.7 The Fan', 'WJFK-FM 106.7', 'Washington, DC', [['nfl', 'Commanders'], ['mlb', 'Nationals'], ['nba', 'Wizards'], ['ncaaf', 'Maryland Terrapins']], 'WJFK-FM'], // Wizards: check, Maryland: check
   ['fan590', 'Sportsnet 590 The Fan', 'CJCL 590 AM', 'Toronto, ON', [['mlb', 'Blue Jays'], ['nba', 'Raptors']], 'CJCL'],
   ['wgr', 'WGR 550 SportsRadio', 'WGR 550 AM', 'Buffalo, NY', [['nfl', 'Bills']], 'WGR'],
   ['wdve', 'WDVE 102.5', 'WDVE 102.5', 'Pittsburgh, PA', [['nfl', 'Steelers']], 'WDVE'],
@@ -58,7 +67,7 @@ const RAW = [
   ['espn1000', 'ESPN 1000', 'WMVP 1000 AM', 'Chicago, IL', [['nfl', 'Bears'], ['mlb', 'White Sox'], ['nba', 'Bulls']], 'WMVP'],
   ['score', '670 The Score', 'WSCR 670 AM', 'Chicago, IL', [['mlb', 'Cubs']], 'WSCR'],
   ['wtmj', 'WTMJ 620', 'WTMJ 620 AM', 'Milwaukee, WI', [['nfl', 'Packers'], ['mlb', 'Brewers'], ['nba', 'Bucks']], 'WTMJ'],
-  ['kfan', 'KFAN 100.3', 'KFAN-FM 100.3', 'Minneapolis, MN', [['nfl', 'Vikings'], ['nba', 'Timberwolves']], 'KFAN'], // Timberwolves: check
+  ['kfan', 'KFAN 100.3', 'KFAN-FM 100.3', 'Minneapolis, MN', [['nfl', 'Vikings'], ['nba', 'Timberwolves'], ['ncaaf', 'Minnesota Golden Gophers']], 'KFAN'], // Timberwolves: check, Minnesota: check
   ['wcco', 'WCCO 830', 'WCCO 830 AM', 'Minneapolis, MN', [['mlb', 'Twins']], 'WCCO'],
   ['kmox', 'KMOX 1120', 'KMOX 1120 AM', 'St. Louis, MO', [['mlb', 'Cardinals']], 'KMOX'],
   ['kcsp', '610 Sports', 'KCSP 610 AM', 'Kansas City, MO', [['nfl', 'Chiefs']], 'KCSP'],
@@ -67,7 +76,7 @@ const RAW = [
   ['wfnz', 'WFNZ 92.7', 'WFNZ-FM 92.7', 'Charlotte, NC', [['nba', 'Hornets']], 'WFNZ'], // check
   ['wcnn', '680 The Fan', 'WCNN 680 AM / 93.7 FM', 'Atlanta, GA', [['mlb', 'Braves']], 'WCNN'],
   ['wzgc', '92.9 The Game', 'WZGC 92.9', 'Atlanta, GA', [['nfl', 'Falcons'], ['nba', 'Hawks']], 'WZGC'],
-  ['wgfx', '104.5 The Zone', 'WGFX 104.5', 'Nashville, TN', [['nfl', 'Titans']], 'WGFX'],
+  ['wgfx', '104.5 The Zone', 'WGFX 104.5', 'Nashville, TN', [['nfl', 'Titans'], ['ncaaf', 'Vanderbilt Commodores']], 'WGFX'], // Vanderbilt Commodores: check
   ['whbq', 'Sports 56', 'WHBQ 560 AM', 'Memphis, TN', [['nba', 'Grizzlies']], 'WHBQ'],
   ['wjxl', '1010 XL', 'WJXL 1010 AM / 92.5 FM', 'Jacksonville, FL', [['nfl', 'Jaguars']], 'WJXL'],
   ['wygm', '96.9 The Game', 'WYGM 96.9', 'Orlando, FL', [['nba', 'Magic']], 'WYGM'],
@@ -80,14 +89,14 @@ const RAW = [
   ['krld', '105.3 The Fan', 'KRLD-FM 105.3', 'Dallas, TX', [['nfl', 'Cowboys'], ['mlb', 'Rangers']], 'KRLD-FM'],
   ['kegl', '97.1 The Freak', 'KEGL 97.1', 'Dallas, TX', [['nba', 'Mavericks']], 'KEGL'],
   ['woai', 'WOAI 1200', 'WOAI 1200 AM', 'San Antonio, TX', [['nba', 'Spurs']], 'WOAI'],
-  ['wwls', 'The Sports Animal', 'WWLS-FM 98.1', 'Oklahoma City, OK', [['nba', 'Thunder']], 'WWLS'],
+  ['wwls', 'The Sports Animal', 'WWLS-FM 98.1', 'Oklahoma City, OK', [['nba', 'Thunder'], ['ncaaf', 'Oklahoma Sooners']], 'WWLS'], // Oklahoma Sooners: check
   ['koa', 'KOA 850', 'KOA 850 AM / 94.1 FM', 'Denver, CO', [['nfl', 'Broncos'], ['mlb', 'Rockies']], 'KOA'],
   ['altitude', 'Altitude Sports 92.5', 'KKSE-FM 92.5', 'Denver, CO', [['nba', 'Nuggets']], 'KKSE'],
   ['kzns', 'The Zone Sports Network', 'KZNS 1280 AM / 97.5 FM', 'Salt Lake City, UT', [['nba', 'Jazz']], 'KZNS'],
   ['kmvp', 'Arizona Sports 98.7', 'KMVP-FM 98.7', 'Phoenix, AZ', [['nfl', 'Cardinals'], ['mlb', 'Diamondbacks'], ['nba', 'Suns']], 'KMVP'],
   ['komp', 'KOMP 92.3', 'KOMP 92.3', 'Las Vegas, NV', [['nfl', 'Raiders']], 'KOMP'],
-  ['kspn', 'ESPN LA 710', 'KSPN 710 AM', 'Los Angeles, CA', [['nba', 'Lakers']], 'KSPN'],
-  ['klac', 'AM 570 LA Sports', 'KLAC 570 AM', 'Los Angeles, CA', [['mlb', 'Dodgers'], ['nfl', 'Chargers'], ['nba', 'Clippers']], 'KLAC'], // Chargers, Clippers: check
+  ['kspn', 'ESPN LA 710', 'KSPN 710 AM', 'Los Angeles, CA', [['nba', 'Lakers'], ['ncaaf', 'USC Trojans']], 'KSPN'], // USC Trojans: check
+  ['klac', 'AM 570 LA Sports', 'KLAC 570 AM', 'Los Angeles, CA', [['mlb', 'Dodgers'], ['nfl', 'Chargers'], ['nba', 'Clippers'], ['ncaaf', 'UCLA Bruins']], 'KLAC'], // Chargers, Clippers: check, UCLA: check
   ['kcbsfm', '93.1 Jack FM', 'KCBS-FM 93.1', 'Los Angeles, CA', [['nfl', 'Rams']], 'KCBS-FM'],
   ['klaa', 'AM 830', 'KLAA 830 AM', 'Los Angeles, CA', [['mlb', 'Angels']], 'KLAA'],
   ['kwfn', '97.3 The Fan', 'KWFN 97.3', 'San Diego, CA', [['mlb', 'Padres']], 'KWFN'],
@@ -96,7 +105,36 @@ const RAW = [
   ['khtk', 'Sactown Sports 1140', 'KHTK 1140 AM', 'Sacramento, CA', [['nba', 'Kings']], 'KHTK'],
   ['kste', 'KSTE 650', 'KSTE 650 AM', 'Sacramento, CA', [['mlb', 'Athletics']], 'KSTE'],
   ['kpoj', 'Rip City Radio 620', 'KPOJ 620 AM', 'Portland, OR', [['nba', 'Trail Blazers']], 'KPOJ'],
-  ['kiro', 'Seattle Sports 710', 'KIRO 710 AM', 'Seattle, WA', [['nfl', 'Seahawks'], ['mlb', 'Mariners']], 'KIRO 710'],
+  ['kiro', 'Seattle Sports 710', 'KIRO 710 AM', 'Seattle, WA', [['nfl', 'Seahawks'], ['mlb', 'Mariners'], ['ncaaf', 'Washington Huskies']], 'KIRO 710'], // Washington Huskies: check
+  // College football: Big Ten
+  ['wdws', 'WDWS 1400', 'WDWS 1400 AM', 'Champaign, IL', [['ncaaf', 'Illinois Fighting Illini']], 'WDWS'],
+  ['whcc', 'WHCC 105.1', 'WHCC 105.1', 'Bloomington, IN', [['ncaaf', 'Indiana Hoosiers']], 'WHCC'], // check
+  ['who', 'WHO 1040', 'WHO 1040 AM', 'Des Moines, IA', [['ncaaf', 'Iowa Hawkeyes']], 'WHO 1040'],
+  ['wwj', 'WWJ 950', 'WWJ 950 AM', 'Detroit, MI', [['ncaaf', 'Michigan Wolverines']], 'WWJ'], // check
+  ['wjr', 'WJR 760', 'WJR 760 AM', 'Detroit, MI', [['ncaaf', 'Michigan State Spartans']], 'WJR'],
+  ['klin', 'KLIN 1400', 'KLIN 1400 AM', 'Lincoln, NE', [['ncaaf', 'Nebraska Cornhuskers']], 'KLIN'], // check
+  ['wgn', 'WGN 720', 'WGN 720 AM', 'Chicago, IL', [['ncaaf', 'Northwestern Wildcats']], 'WGN 720'], // check
+  ['wbns', '97.1 The Fan', 'WBNS-FM 97.1', 'Columbus, OH', [['ncaaf', 'Ohio State Buckeyes']], 'WBNS-FM'],
+  ['kugn', 'KUGN 590', 'KUGN 590 AM', 'Eugene, OR', [['ncaaf', 'Oregon Ducks']], 'KUGN'], // check
+  ['wrsc', 'WRSC 103.1', 'WRSC-FM 103.1', 'State College, PA', [['ncaaf', 'Penn State Nittany Lions']], 'WRSC'], // check
+  ['wazy', 'WAZY 96.5', 'WAZY 96.5', 'West Lafayette, IN', [['ncaaf', 'Purdue Boilermakers']], 'WAZY'], // check
+  ['wctc', 'WCTC 1450', 'WCTC 1450 AM', 'New Brunswick, NJ', [['ncaaf', 'Rutgers Scarlet Knights']], 'WCTC'], // check
+  ['wiba', 'WIBA 1310', 'WIBA 1310 AM', 'Madison, WI', [['ncaaf', 'Wisconsin Badgers']], 'WIBA'],
+  // College football: SEC
+  ['wjox', 'JOX 94.5', 'WJOX-FM 94.5', 'Birmingham, AL', [['ncaaf', 'Alabama Crimson Tide']], 'WJOX'],
+  ['kabz', '103.7 The Buzz', 'KABZ 103.7', 'Little Rock, AR', [['ncaaf', 'Arkansas Razorbacks']], 'KABZ'],
+  ['wgzz', 'WGZZ 94.3', 'WGZZ 94.3', 'Auburn, AL', [['ncaaf', 'Auburn Tigers']], 'WGZZ'], // check
+  ['wruf', 'ESPN Gainesville 850', 'WRUF 850 AM', 'Gainesville, FL', [['ncaaf', 'Florida Gators']], 'WRUF'],
+  ['wsb', 'WSB 750 / 95.5', 'WSB 750 AM', 'Atlanta, GA', [['ncaaf', 'Georgia Bulldogs']], 'WSB 750'],
+  ['wlap', 'WLAP 630', 'WLAP 630 AM', 'Lexington, KY', [['ncaaf', 'Kentucky Wildcats']], 'WLAP'], // check
+  ['wdgl', 'Eagle 98.1', 'WDGL 98.1', 'Baton Rouge, LA', [['ncaaf', 'LSU Tigers']], 'WDGL'],
+  ['wkbb', 'WKBB 100.9', 'WKBB 100.9', 'Starkville, MS', [['ncaaf', 'Mississippi State Bulldogs']], 'WKBB'], // check
+  ['ktgr', 'KTGR 1580', 'KTGR 1580 AM', 'Columbia, MO', [['ncaaf', 'Missouri Tigers']], 'KTGR'], // check
+  ['wqlj', 'WQLJ 93.7', 'WQLJ 93.7', 'Oxford, MS', [['ncaaf', 'Ole Miss Rebels']], 'WQLJ'], // check
+  ['wnkt', '107.5 The Game', 'WNKT 107.5', 'Columbia, SC', [['ncaaf', 'South Carolina Gamecocks']], 'WNKT'],
+  ['wnml', 'The Sports Animal', 'WNML 99.1 / 990 AM', 'Knoxville, TN', [['ncaaf', 'Tennessee Volunteers']], 'WNML'],
+  ['kvet', 'KVET 98.1', 'KVET-FM 98.1', 'Austin, TX', [['ncaaf', 'Texas Longhorns']], 'KVET'], // check
+  ['wtaw', 'WTAW 1620', 'WTAW 1620 AM', 'College Station, TX', [['ncaaf', 'Texas A&M Aggies']], 'WTAW'],
 ];
 
 window.STATIONS = RAW.map(([id, name, dial, city, teams, tunein, stream]) => {

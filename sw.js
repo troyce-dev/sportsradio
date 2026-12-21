@@ -1,5 +1,5 @@
 // Cache the app shell only. Streams and scoreboards always go to the network.
-const CACHE = 'game-radio-v4';
+const CACHE = 'game-radio-v5';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stations.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png'];
 

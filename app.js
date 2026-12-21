@@ -38,7 +38,7 @@
       const today = new Date(), yesterday = new Date(Date.now() - 864e5);
       const results = await Promise.all([today, yesterday].map(async (d) => {
         try {
-          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${LEAGUES[lg].path}/scoreboard?dates=${day(d)}&limit=100`, { cache: 'no-store' });
+          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${LEAGUES[lg].path}/scoreboard?dates=${day(d)}&limit=200${LEAGUES[lg].query ? `&${LEAGUES[lg].query}` : ''}`, { cache: 'no-store' });
           if (!res.ok) throw new Error(res.status);
           return (await res.json()).events || [];
         } catch { return null; }
@@ -111,10 +111,24 @@
     </li>`;
   }
 
+  // League filter buttons (the two Boston stations always stay on top).
+  const FILTERS = [['all', 'All'], ['nfl', 'NFL'], ['mlb', 'MLB'], ['nba', 'NBA'], ['ncaaf', 'College football']];
+  let filter = store.get('gr-filter', 'all');
+  if (!FILTERS.some((f) => f[0] === filter)) filter = 'all';
+  function drawFilters() {
+    $('filters').innerHTML = FILTERS.map(([k, label]) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${label}</button>`).join('');
+  }
+  $('filters').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filter]'); if (!b) return;
+    filter = b.dataset.filter; store.set('gr-filter', filter); drawFilters(); render();
+  });
+  drawFilters();
+
   function render() {
     const all = STATIONS.map((s) => ({ s, g: gameFor(s) }));
     const pinned = PINNED.map((id) => all.find((x) => x.s.id === id)).filter(Boolean);
-    const withGame = all.filter((x) => !pinned.includes(x));
+    const inFilter = (x) => filter === 'all' || x.s.teams.some((t) => t[0] === filter);
+    const withGame = all.filter((x) => !pinned.includes(x) && inFilter(x));
     const byDist = (a, b) => a.s.dist - b.s.dist || a.s.name.localeCompare(b.s.name);
     const onAir = withGame.filter((x) => x.g && (x.g.state === 'in' || x.g.state === 'soon'))
       .sort((a, b) => (a.g.state === 'in' ? 0 : 1) - (b.g.state === 'in' ? 0 : 1) || byDist(a, b));
@@ -127,6 +141,7 @@
     $('later-list').innerHTML = later.map((x) => card(x.s)).join('');
     $('list').innerHTML = rest.map((x) => card(x.s)).join('');
     $('all-heading').textContent = onAir.length || later.length ? 'All other stations, closest to Boston first' : 'Stations, closest to Boston first';
+    if (!rest.length) $('all-heading').textContent = '';
     const n = all.filter((x) => x.g && x.g.state === 'in').length;
     const nLater = all.filter((x) => x.g && x.g.state === 'pre').length;
     $('status').textContent = checkFailed ? 'Could not reach the scoreboard. Showing stations by distance.'
