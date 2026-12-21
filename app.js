@@ -32,12 +32,20 @@
     const leagues = [...new Set(STATIONS.flatMap((s) => s.teams.map((t) => t[0])))];
     let failures = 0;
     await Promise.all(leagues.map(async (lg) => {
-      try {
-        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${LEAGUES[lg].path}/scoreboard`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(res.status);
-        const data = await res.json();
-        games[lg] = data.events || [];
-      } catch { failures++; }
+      // Ask for today's and yesterday's games by date. Without a date ESPN can still be showing
+      // last night's scoreboard in the morning, and a late game can run past midnight.
+      const day = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      const today = new Date(), yesterday = new Date(Date.now() - 864e5);
+      const results = await Promise.all([today, yesterday].map(async (d) => {
+        try {
+          const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${LEAGUES[lg].path}/scoreboard?dates=${day(d)}&limit=100`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(res.status);
+          return (await res.json()).events || [];
+        } catch { return null; }
+      }));
+      if (results.every((r) => r === null)) { failures++; return; }
+      const seen = new Set();
+      games[lg] = results.flat().filter((ev) => ev && !seen.has(ev.id || ev.date + ev.name) && seen.add(ev.id || ev.date + ev.name));
     }));
     checkFailed = failures === leagues.length && leagues.length > 0;
     lastCheck = new Date();
