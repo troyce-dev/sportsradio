@@ -12,6 +12,7 @@
   const SOON_MIN = 30;           // a game starting within this many minutes counts as "starting soon"
   const POLL_MS = 60 * 1000;     // how often to re-check scoreboards
   const RB_HOSTS = ['de1', 'fi1', 'de2', 'nl1'].map((h) => `https://${h}.api.radio-browser.info`);
+  const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
 
   // ---------- distance ----------
   function miles(a, b) {
@@ -51,7 +52,7 @@
       for (const ev of games[lg] || []) {
         const comp = ev.competitions?.[0];
         const teams = comp?.competitors || [];
-        if (!teams.some((c) => c.team?.displayName === team)) continue;
+        if (!teams.some((c) => (c.team?.displayName || '').endsWith(team))) continue;
         let state = ev.status?.type?.state || 'pre';
         const start = new Date(ev.date);
         if (state === 'pre' && start - Date.now() < SOON_MIN * 60000) state = 'soon';
@@ -64,7 +65,7 @@
         } else {
           text = `${ab(away)} ${away?.score ?? ''} – ${ab(home)} ${home?.score ?? ''} · ${ev.status?.type?.shortDetail || ''}`;
         }
-        const g = { state, text, start, league: LEAGUES[lg].label };
+        const g = { state, text, line: `${LEAGUES[lg].label} · ${text}`, start, league: LEAGUES[lg].label };
         if (!best || rank[g.state] < rank[best.state] || (rank[g.state] === rank[best.state] && g.start < best.start)) best = g;
       }
     }
@@ -80,11 +81,11 @@
     const live = g && g.state === 'in';
     const where = [st.dial, st.city, Number.isFinite(st.dist) ? (st.dist < 5 ? '' : `${Math.round(st.dist)} mi`) : ''].filter(Boolean).join(' · ');
     let game = '';
-    if (g && g.state === 'in') game = `<div class="game">${esc(g.text)}</div>`;
-    else if (g && (g.state === 'soon' || g.state === 'pre')) game = `<div class="game later">${g.state === 'soon' ? 'Starting soon: ' : 'Today: '}${esc(g.text)}</div>`;
-    else if (g && g.state === 'post') game = `<div class="game" style="color:var(--dim)">Final: ${esc(g.text.replace(/ · .*$/, ''))}</div>`;
+    if (g && g.state === 'in') game = `<div class="game">${esc(g.line)}</div>`;
+    else if (g && (g.state === 'soon' || g.state === 'pre')) game = `<div class="game later">${g.state === 'soon' ? 'Starting soon · ' : 'Tonight · '}${esc(g.line)}</div>`;
+    else if (g && g.state === 'post') game = `<div class="game" style="color:var(--dim)">Final · ${esc(g.line.replace(/ · [^·]*$/, ''))}</div>`;
     const badge = live ? '<span class="badge">LIVE</span>' : g?.state === 'soon' ? '<span class="badge eq">SOON</span>' : '';
-    const chips = st.teams.length ? `<div class="chips">${st.teams.map((t) => `<span class="chip">${esc(t[1])}</span>`).join('')}</div>` : '';
+    const chips = st.teams.length ? `<div class="chips">${st.teams.map((t) => `<span class="chip">${esc(t[1])} <small>${esc(LEAGUES[t[0]].label)}</small></span>`).join('')}</div>` : '';
     const cls = ['st', live && 'live', current === st && 'playing'].filter(Boolean).join(' ');
     return `<li class="${cls}">
       <button class="main" data-play="${esc(st.id)}" aria-label="Play ${esc(st.name)}">
@@ -100,30 +101,50 @@
     const byDist = (a, b) => a.s.dist - b.s.dist || a.s.name.localeCompare(b.s.name);
     const onAir = withGame.filter((x) => x.g && (x.g.state === 'in' || x.g.state === 'soon'))
       .sort((a, b) => (a.g.state === 'in' ? 0 : 1) - (b.g.state === 'in' ? 0 : 1) || byDist(a, b));
-    const rest = withGame.filter((x) => !onAir.includes(x)).sort(byDist);
+    const later = withGame.filter((x) => x.g && x.g.state === 'pre').sort(byDist);
+    const rest = withGame.filter((x) => !onAir.includes(x) && !later.includes(x)).sort(byDist);
     $('live-section').hidden = !onAir.length;
     $('live-list').innerHTML = onAir.map((x) => card(x.s)).join('');
+    $('later-section').hidden = !later.length;
+    $('later-list').innerHTML = later.map((x) => card(x.s)).join('');
     $('list').innerHTML = rest.map((x) => card(x.s)).join('');
-    $('all-heading').textContent = onAir.length ? 'Other stations, closest to Boston first' : 'Stations, closest to Boston first';
+    $('all-heading').textContent = onAir.length || later.length ? 'All other stations, closest to Boston first' : 'Stations, closest to Boston first';
     const n = onAir.filter((x) => x.g.state === 'in').length;
     $('status').textContent = checkFailed ? 'Could not reach the scoreboard. Showing stations by distance.'
-      : lastCheck ? `${n ? `${n} station${n > 1 ? 's' : ''} with a live game` : 'No live games right now'} · checked ${lastCheck.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+      : lastCheck ? `${n ? `${n} station${n > 1 ? 's' : ''} with a live game` : 'No live games right now'}${later.length ? ` · ${later.length} later today` : ''} · checked ${lastCheck.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
       : 'Checking for live games…';
     updatePlayer();
   }
 
-  // ---------- finding streams (radio-browser.info) ----------
+  // ---------- finding streams ----------
+  // First choice: TuneIn, looked up by our own server (api/stream.js).
+  // Backup: radio-browser.info, a free public directory the page can ask directly.
   const overrides = store.get('gr-overrides', {});    // id -> url the user typed
-  const found = store.get('gr-found', {});            // id -> { urls, at }
-  const WEEK = 7 * 864e5;
+  const found = store.get('gr-streams', {});          // id -> { urls, at }
+  const KEEP = 3 * 3600e3;                            // TuneIn addresses can expire; refresh every few hours
 
-  async function rbSearch(name) {
+  async function timedFetch(url, ms = 8000) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+    try { return await fetch(url, { signal: ctl.signal }); } finally { clearTimeout(t); }
+  }
+
+  async function tuneinStreams(st) {
+    try {
+      const q = /^s\d+$/.test(st.tunein) ? `id=${st.tunein}` : `q=${encodeURIComponent(st.tunein || st.name)}`;
+      const res = await timedFetch(`api/stream?${q}`, 12000);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data.streams || []).map((x) => x.url);
+    } catch { return []; }
+  }
+
+  async function rbStreams(st) {
     for (const host of RB_HOSTS) {
       try {
-        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
-        const res = await fetch(`${host}/json/stations/byname/${encodeURIComponent(name)}?hidebroken=true&order=clickcount&reverse=true&limit=25`, { signal: ctl.signal });
-        clearTimeout(t);
-        if (res.ok) return await res.json();
+        const res = await timedFetch(`${host}/json/stations/byname/${encodeURIComponent(st.tunein || st.name)}?hidebroken=true&order=clickcount&reverse=true&limit=10`, 6000);
+        if (!res.ok) continue;
+        const rows = (await res.json()).filter((r) => r.countrycode === 'US' || r.countrycode === 'CA');
+        return rows.map((r) => r.url_resolved || r.url).filter(Boolean);
       } catch {}
     }
     return [];
@@ -131,24 +152,19 @@
 
   async function findStreams(st, force) {
     const cached = found[st.id];
-    if (!force && cached && Date.now() - cached.at < WEEK && cached.urls.length) return cached.urls;
-    const rows = (await rbSearch(st.search)).filter((r) => r.countrycode === 'US' || !r.countrycode);
-    const score = (r) => (st.state && r.state && r.state.toLowerCase() === st.state.toLowerCase() ? 1000 : 0)
-      + (st.state && r.state && r.state.toLowerCase() !== st.state.toLowerCase() ? -1000 : 0)
-      + ((r.url_resolved || r.url || '').startsWith('https:') ? 100 : 0) + Math.min(99, (r.clickcount || 0) / 10);
-    rows.sort((a, b) => score(b) - score(a));
-    const urls = [...new Set(rows.map((r) => r.url_resolved || r.url).filter(Boolean))].slice(0, 5);
+    if (!force && cached && Date.now() - cached.at < KEEP && cached.urls.length) return cached.urls;
+    let urls = await tuneinStreams(st);
+    if (!urls.length) urls = await rbStreams(st);
+    // Secure (https) streams first: phones refuse plain-http audio on a secure page.
+    urls = [...new Set(urls)].sort((a, b) => b.startsWith('https:') - a.startsWith('https:')).slice(0, 6);
     found[st.id] = { urls, at: Date.now() };
-    store.set('gr-found', found);
+    store.set('gr-streams', found);
     return urls;
   }
 
   function candidates(st) {
     if (overrides[st.id]) return [overrides[st.id]];
-    const list = [];
-    if (st.stream) list.push(st.stream);
-    for (const u of found[st.id]?.urls || []) if (!list.includes(u)) list.push(u);
-    return list;
+    return found[st.id]?.urls || [];
   }
 
   // ---------- playback ----------
@@ -164,7 +180,7 @@
     render();
     if (!audio.src || audio.src === location.href) { audio.src = SILENT; audio.play().catch(() => {}); }
     let list = candidates(st);
-    if (!list.length || (!overrides[st.id] && !found[st.id])) {
+    if (!list.length || (!overrides[st.id] && Date.now() - (found[st.id]?.at || 0) > KEEP)) {
       await findStreams(st);
       if (my !== attempt) return;
       list = candidates(st);
@@ -182,7 +198,7 @@
     }
     if (my !== attempt) return;
     playing = false;
-    setDetail('Stream not available. Tap ⋯ to open the station\'s own player.');
+    setDetail('Stream not available right now. Tap ⋯ for TuneIn.');
     render();
   }
 
@@ -199,15 +215,41 @@
       const t = setTimeout(() => finish(false), 15000);
       audio.addEventListener('playing', onOk);
       audio.addEventListener('error', onErr);
-      audio.src = url;
       audio.volume = 1;
-      audio.play().catch((e) => { if (e.name === 'NotAllowedError') { setDetail('Tap play to start'); finish(true); } });
+      setSource(url).then(() => audio.play().catch((e) => { if (e.name === 'NotAllowedError') { setDetail('Tap play to start'); finish(true); } })
+        ).catch(() => finish(false));
     });
+  }
+
+  // HLS (.m3u8) streams play natively on iPhone; elsewhere use the hls.js library.
+  let hls = null, hlsLib = null;
+  function loadHls() {
+    hlsLib = hlsLib || new Promise((ok, fail) => {
+      const sc = document.createElement('script');
+      sc.src = HLS_JS; sc.onload = () => ok(window.Hls); sc.onerror = fail;
+      document.head.appendChild(sc);
+    });
+    return hlsLib;
+  }
+  async function setSource(url) {
+    if (hls) { hls.destroy(); hls = null; }
+    const isHls = /\.m3u8(\?|$)/i.test(url);
+    if (isHls && !audio.canPlayType('application/vnd.apple.mpegurl')) {
+      const Hls = await loadHls();
+      if (Hls && Hls.isSupported()) {
+        hls = new Hls();
+        hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) audio.dispatchEvent(new Event('error')); });
+        hls.loadSource(url); hls.attachMedia(audio);
+        return;
+      }
+    }
+    audio.src = url;
   }
 
   function stop() {
     attempt++;
     audio.pause();
+    if (hls) { hls.destroy(); hls = null; }
     audio.removeAttribute('src'); audio.load();
     playing = false;
     render();
@@ -215,7 +257,7 @@
 
   function setDetail(text) {
     const g = current && gameFor(current);
-    $('now-detail').textContent = text || (g && g.state === 'in' ? `${g.league}: ${g.text}` : current ? `${current.dial} · ${current.city}` : '');
+    $('now-detail').textContent = text || (g && g.state === 'in' ? `${g.line}` : current ? `${current.dial} · ${current.city}` : '');
   }
 
   function updatePlayer() {
@@ -229,7 +271,7 @@
       const g = gameFor(current);
       navigator.mediaSession.metadata = new MediaMetadata({
         title: current.name,
-        artist: g && g.state === 'in' ? g.text : current.dial,
+        artist: g && g.state === 'in' ? g.line : current.dial,
         album: 'Game Radio',
         artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
       });
@@ -319,8 +361,8 @@
     editing = st;
     $('sd-name').textContent = st.name;
     $('sd-sub').textContent = [st.dial, st.city, Number.isFinite(st.dist) ? `${Math.round(st.dist)} miles from Boston` : ''].filter(Boolean).join(' · ');
-    $('sd-teams').textContent = st.teams.length ? `Games: ${st.teams.map((t) => t[1]).join(', ')}` : 'No team broadcasts listed';
-    $('sd-site').href = st.site || '#';
+    $('sd-teams').textContent = st.teams.length ? `Games: ${st.teams.map((t) => `${t[1]} (${LEAGUES[t[0]].label})`).join(', ')}` : 'National sports talk and network games';
+    $('sd-site').href = `https://tunein.com/search/?query=${encodeURIComponent(st.tunein || st.name)}`;
     $('sd-stream').value = overrides[st.id] || '';
     const c = candidates(st);
     $('sd-current').textContent = c.length ? `Using: ${c[0]}` : 'Stream address will be looked up when you play it.';
@@ -353,5 +395,11 @@
   render();
   loadScores();
   // Look up stream addresses ahead of time so a tap starts playing right away.
-  (async () => { for (const st of STATIONS) if (!st.stream && !overrides[st.id]) await findStreams(st); })();
+  // Look up streams for stations with games today ahead of time, so a tap starts faster.
+  setTimeout(async () => {
+    for (const st of STATIONS) {
+      const g = gameFor(st);
+      if (g && g.state !== 'post' && !overrides[st.id]) await findStreams(st);
+    }
+  }, 4000);
 })();

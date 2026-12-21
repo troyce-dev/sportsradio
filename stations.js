@@ -1,88 +1,108 @@
-// Station list. Edit this file to add stations, fix a team, or change a stream.
+// Station list: one flagship station for every NFL, MLB and NBA team (plus a few extras).
+// Edit this file to fix a team, add a station, or change how its stream is found.
 //
-//   id       unique short id (also used to remember custom stream URLs)
-//   name     what the app shows
-//   dial     frequency / call letters
-//   city     city of license, shown under the name
-//   lat/lon  used to measure distance to Boston (national networks: leave out)
-//   teams    teams whose games this station carries. Each is [league, ESPN team name].
-//            league is one of the keys in LEAGUES below.
-//   state    US state, helps pick the right stream when names repeat
-//   search   name to look up on radio-browser.info to find a live stream
-//   stream   (optional) a known direct stream URL, tried first
-//   site     the station's own listen page, always offered as a backup
+// Each station: [id, name, call letters / dial, city, teams, tunein]
+//   teams   list of [league, team nickname], e.g. ['mlb', 'Red Sox'].
+//           The nickname must match the end of ESPN's team name ("Boston Red Sox").
+//   tunein  what to search for on TuneIn to find the stream (usually the call letters),
+//           or a TuneIn station id like 's12345' if you know it.
 //
-// Team carriage changes over time. If a game is on a different station,
-// move the team here.
+// Team radio deals change. Lines marked "check" were the least certain when this was made.
 
 window.LEAGUES = {
-  nfl:  { label: 'NFL', path: 'football/nfl' },
-  nba:  { label: 'NBA', path: 'basketball/nba' },
-  nhl:  { label: 'NHL', path: 'hockey/nhl' },
-  mlb:  { label: 'MLB', path: 'baseball/mlb' },
-  mls:  { label: 'MLS', path: 'soccer/usa.1' },
+  nfl: { label: 'NFL', path: 'football/nfl' },
+  mlb: { label: 'MLB', path: 'baseball/mlb' },
+  nba: { label: 'NBA', path: 'basketball/nba' },
+  nhl: { label: 'NHL', path: 'hockey/nhl' },
+  mls: { label: 'MLS', path: 'soccer/usa.1' },
 };
 
 window.BOSTON = { lat: 42.3601, lon: -71.0589 };
 
-window.STATIONS = [
-  {
-    id: 'sportshub', state: 'Massachusetts', name: '98.5 The Sports Hub', dial: 'WBZ-FM 98.5', city: 'Boston, MA',
-    lat: 42.3601, lon: -71.0589,
-    teams: [['nfl', 'New England Patriots'], ['nba', 'Boston Celtics'], ['nhl', 'Boston Bruins'], ['mls', 'New England Revolution']],
-    search: 'Sports Hub', site: 'https://985thesportshub.com/listen-live/',
-  },
-  {
-    id: 'weei', state: 'Massachusetts', name: 'WEEI 93.7', dial: 'WEEI-FM 93.7', city: 'Boston, MA',
-    lat: 42.3601, lon: -71.0589,
-    teams: [['mlb', 'Boston Red Sox']],
-    search: 'WEEI', stream: 'https://live.amperwave.net/direct/audacy-weeifmaac-imc',
-    site: 'https://www.audacy.com/weei',
-  },
-  {
-    id: 'weei1440', state: 'Massachusetts', name: 'WEEI 1440 Worcester', dial: 'WVEI 1440 AM', city: 'Worcester, MA',
-    lat: 42.2626, lon: -71.8023,
-    teams: [['mlb', 'Boston Red Sox']],
-    search: 'WVEI', site: 'https://www.audacy.com/weei',
-  },
-  {
-    id: 'wzei', state: 'New Hampshire', name: 'WEEI 101.5 Lakes Region', dial: 'WZEI 101.5', city: 'Meredith, NH',
-    lat: 43.6576, lon: -71.5001,
-    teams: [['mlb', 'Boston Red Sox']],
-    search: 'WZEI', site: 'https://www.audacy.com/weei/network-stations',
-  },
-  {
-    id: 'wwbb', state: 'Rhode Island', name: 'WEEI Providence', dial: 'WWBB', city: 'Providence, RI',
-    lat: 41.824, lon: -71.4128,
-    teams: [['mlb', 'Boston Red Sox']],
-    search: 'WWBB', site: 'https://www.audacy.com/weei/network-stations',
-  },
-  {
-    id: 'wwei', state: 'Massachusetts', name: 'WEEI 105.5 Springfield', dial: 'WWEI 105.5', city: 'Springfield, MA',
-    lat: 42.1015, lon: -72.5898,
-    teams: [['mlb', 'Boston Red Sox']],
-    search: 'WWEI', site: 'https://www.audacy.com/weei/network-stations',
-  },
-  {
-    id: 'espn979', state: 'Connecticut', name: '97.9 ESPN Hartford', dial: 'WUCS 97.9', city: 'Hartford, CT',
-    lat: 41.7658, lon: -72.6734,
-    teams: [],
-    search: '97.9 ESPN', site: 'https://www.espn979.com/',
-  },
-  {
-    id: 'wfan', state: 'New York', name: 'WFAN Sports Radio', dial: '660 AM / 101.9 FM', city: 'New York, NY',
-    lat: 40.7128, lon: -74.006,
-    teams: [['mlb', 'New York Yankees'], ['nfl', 'New York Giants']],
-    search: 'WFAN', site: 'https://www.audacy.com/wfan',
-  },
-  {
-    id: 'espnny', state: 'New York', name: 'ESPN New York 880', dial: 'WHSQ 880 AM', city: 'New York, NY',
-    lat: 40.7128, lon: -74.006,
-    teams: [['mlb', 'New York Mets'], ['nfl', 'New York Jets'], ['nba', 'New York Knicks'], ['nhl', 'New York Rangers']],
-    search: 'ESPN New York', site: 'https://www.espn.com/radio/',
-  },
-  // National networks (no distance; listed after the local stations)
-  { id: 'espnradio', name: 'ESPN Radio', dial: 'National', city: 'National network', teams: [], search: 'ESPN Radio', site: 'https://www.espn.com/radio/' },
-  { id: 'foxsports', name: 'Fox Sports Radio', dial: 'National', city: 'National network', teams: [], search: 'Fox Sports Radio', site: 'https://www.foxsportsradio.com/' },
-  { id: 'infinity', name: 'Infinity Sports Network', dial: 'National', city: 'National network', teams: [], search: 'Infinity Sports Network', site: 'https://www.audacy.com/stations/infinitysportsnetwork' },
+const CITIES = {
+  'Boston, MA': [42.3601, -71.0589], 'New York, NY': [40.7128, -74.006], 'Philadelphia, PA': [39.9526, -75.1652],
+  'Baltimore, MD': [39.2904, -76.6122], 'Washington, DC': [38.9072, -77.0369], 'Toronto, ON': [43.6532, -79.3832],
+  'Buffalo, NY': [42.8864, -78.8784], 'Pittsburgh, PA': [40.4406, -79.9959], 'Cleveland, OH': [41.4993, -81.6944],
+  'Detroit, MI': [42.3314, -83.0458], 'Cincinnati, OH': [39.1031, -84.512], 'Indianapolis, IN': [39.7684, -86.1581],
+  'Chicago, IL': [41.8781, -87.6298], 'Milwaukee, WI': [43.0389, -87.9065], 'Minneapolis, MN': [44.9778, -93.265],
+  'St. Louis, MO': [38.627, -90.1994], 'Kansas City, MO': [39.0997, -94.5786], 'Charlotte, NC': [35.2271, -80.8431],
+  'Atlanta, GA': [33.749, -84.388], 'Nashville, TN': [36.1627, -86.7816], 'Memphis, TN': [35.1495, -90.049],
+  'Jacksonville, FL': [30.3322, -81.6557], 'Orlando, FL': [28.5383, -81.3792], 'Tampa, FL': [27.9506, -82.4572],
+  'Miami, FL': [25.7617, -80.1918], 'New Orleans, LA': [29.9511, -90.0715], 'Houston, TX': [29.7604, -95.3698],
+  'Dallas, TX': [32.7767, -96.797], 'San Antonio, TX': [29.4241, -98.4936], 'Oklahoma City, OK': [35.4676, -97.5164],
+  'Denver, CO': [39.7392, -104.9903], 'Salt Lake City, UT': [40.7608, -111.891], 'Phoenix, AZ': [33.4484, -112.074],
+  'Las Vegas, NV': [36.1699, -115.1398], 'Los Angeles, CA': [34.0522, -118.2437], 'San Diego, CA': [32.7157, -117.1611],
+  'San Francisco, CA': [37.7749, -122.4194], 'Sacramento, CA': [38.5816, -121.4944], 'Portland, OR': [45.5152, -122.6784],
+  'Seattle, WA': [47.6062, -122.3321],
+};
+
+const RAW = [
+  ['sportshub', '98.5 The Sports Hub', 'WBZ-FM 98.5', 'Boston, MA', [['nfl', 'Patriots'], ['nba', 'Celtics'], ['nhl', 'Bruins'], ['mls', 'Revolution']], 'WBZ-FM'],
+  ['weei', 'WEEI 93.7', 'WEEI-FM 93.7', 'Boston, MA', [['mlb', 'Red Sox']], 'WEEI-FM'],
+  ['wfan', 'WFAN Sports Radio', 'WFAN 660 AM / 101.9 FM', 'New York, NY', [['mlb', 'Yankees'], ['nfl', 'Giants'], ['nba', 'Nets']], 'WFAN'], // Nets: check
+  ['espnny', 'ESPN New York 880', 'WHSQ 880 AM', 'New York, NY', [['mlb', 'Mets'], ['nfl', 'Jets'], ['nba', 'Knicks'], ['nhl', 'Rangers']], 'WHSQ'],
+  ['wip', 'SportsRadio 94WIP', 'WIP-FM 94.1', 'Philadelphia, PA', [['nfl', 'Eagles'], ['mlb', 'Phillies']], 'WIP-FM'],
+  ['fanatic', '97.5 The Fanatic', 'WPEN 97.5', 'Philadelphia, PA', [['nba', '76ers']], 'WPEN'],
+  ['wbal', 'WBAL / 98 Rock', 'WBAL 1090 AM / WIYY 97.9', 'Baltimore, MD', [['mlb', 'Orioles'], ['nfl', 'Ravens']], 'WBAL'],
+  ['thefan1067', '106.7 The Fan', 'WJFK-FM 106.7', 'Washington, DC', [['nfl', 'Commanders'], ['mlb', 'Nationals'], ['nba', 'Wizards']], 'WJFK-FM'], // Wizards: check
+  ['fan590', 'Sportsnet 590 The Fan', 'CJCL 590 AM', 'Toronto, ON', [['mlb', 'Blue Jays'], ['nba', 'Raptors']], 'CJCL'],
+  ['wgr', 'WGR 550 SportsRadio', 'WGR 550 AM', 'Buffalo, NY', [['nfl', 'Bills']], 'WGR'],
+  ['wdve', 'WDVE 102.5', 'WDVE 102.5', 'Pittsburgh, PA', [['nfl', 'Steelers']], 'WDVE'],
+  ['kdkafm', '93.7 The Fan', 'KDKA-FM 93.7', 'Pittsburgh, PA', [['mlb', 'Pirates']], 'KDKA-FM'],
+  ['wtam', 'WTAM 1100', 'WTAM 1100 AM', 'Cleveland, OH', [['mlb', 'Guardians'], ['nba', 'Cavaliers']], 'WTAM'],
+  ['wkrk', '92.3 The Fan', 'WKRK-FM 92.3', 'Cleveland, OH', [['nfl', 'Browns']], 'WKRK-FM'],
+  ['wxyt', '97.1 The Ticket', 'WXYT-FM 97.1', 'Detroit, MI', [['nfl', 'Lions'], ['mlb', 'Tigers'], ['nba', 'Pistons']], 'WXYT'],
+  ['wlw', '700 WLW', 'WLW 700 AM', 'Cincinnati, OH', [['nfl', 'Bengals'], ['mlb', 'Reds']], 'WLW'],
+  ['wfni', '1070 The Fan', 'WFNI 1070 AM', 'Indianapolis, IN', [['nfl', 'Colts'], ['nba', 'Pacers']], 'WFNI'],
+  ['espn1000', 'ESPN 1000', 'WMVP 1000 AM', 'Chicago, IL', [['nfl', 'Bears'], ['mlb', 'White Sox'], ['nba', 'Bulls']], 'WMVP'],
+  ['score', '670 The Score', 'WSCR 670 AM', 'Chicago, IL', [['mlb', 'Cubs']], 'WSCR'],
+  ['wtmj', 'WTMJ 620', 'WTMJ 620 AM', 'Milwaukee, WI', [['nfl', 'Packers'], ['mlb', 'Brewers'], ['nba', 'Bucks']], 'WTMJ'],
+  ['kfan', 'KFAN 100.3', 'KFAN-FM 100.3', 'Minneapolis, MN', [['nfl', 'Vikings'], ['nba', 'Timberwolves']], 'KFAN'], // Timberwolves: check
+  ['wcco', 'WCCO 830', 'WCCO 830 AM', 'Minneapolis, MN', [['mlb', 'Twins']], 'WCCO'],
+  ['kmox', 'KMOX 1120', 'KMOX 1120 AM', 'St. Louis, MO', [['mlb', 'Cardinals']], 'KMOX'],
+  ['kcsp', '610 Sports', 'KCSP 610 AM', 'Kansas City, MO', [['nfl', 'Chiefs']], 'KCSP'],
+  ['kfnz', '96.5 The Fan', 'KFNZ-FM 96.5', 'Kansas City, MO', [['mlb', 'Royals']], 'KFNZ'],
+  ['wrfx', '99.7 The Fox', 'WRFX 99.7', 'Charlotte, NC', [['nfl', 'Panthers']], 'WRFX'],
+  ['wfnz', 'WFNZ 92.7', 'WFNZ-FM 92.7', 'Charlotte, NC', [['nba', 'Hornets']], 'WFNZ'], // check
+  ['wcnn', '680 The Fan', 'WCNN 680 AM / 93.7 FM', 'Atlanta, GA', [['mlb', 'Braves']], 'WCNN'],
+  ['wzgc', '92.9 The Game', 'WZGC 92.9', 'Atlanta, GA', [['nfl', 'Falcons'], ['nba', 'Hawks']], 'WZGC'],
+  ['wgfx', '104.5 The Zone', 'WGFX 104.5', 'Nashville, TN', [['nfl', 'Titans']], 'WGFX'],
+  ['whbq', 'Sports 56', 'WHBQ 560 AM', 'Memphis, TN', [['nba', 'Grizzlies']], 'WHBQ'],
+  ['wjxl', '1010 XL', 'WJXL 1010 AM / 92.5 FM', 'Jacksonville, FL', [['nfl', 'Jaguars']], 'WJXL'],
+  ['wygm', '96.9 The Game', 'WYGM 96.9', 'Orlando, FL', [['nba', 'Magic']], 'WYGM'],
+  ['wdae', 'WDAE 95.7', 'WDAE 620 AM / 95.7 FM', 'Tampa, FL', [['nfl', 'Buccaneers'], ['mlb', 'Rays']], 'WDAE'],
+  ['wqam', 'WQAM', 'WQAM 560 AM / 104.3 FM', 'Miami, FL', [['nba', 'Heat'], ['mlb', 'Marlins']], 'WQAM'],
+  ['winz', 'Fox Sports 940', 'WINZ 940 AM', 'Miami, FL', [['nfl', 'Dolphins']], 'WINZ'], // check
+  ['wwl', 'WWL 870 / 105.3', 'WWL 870 AM', 'New Orleans, LA', [['nfl', 'Saints'], ['nba', 'Pelicans']], 'WWL'],
+  ['kilt', 'SportsRadio 610', 'KILT 610 AM', 'Houston, TX', [['nfl', 'Texans']], 'KILT'],
+  ['kbme', 'SportsTalk 790', 'KBME 790 AM', 'Houston, TX', [['mlb', 'Astros'], ['nba', 'Rockets']], 'KBME'],
+  ['krld', '105.3 The Fan', 'KRLD-FM 105.3', 'Dallas, TX', [['nfl', 'Cowboys'], ['mlb', 'Rangers']], 'KRLD-FM'],
+  ['kegl', '97.1 The Freak', 'KEGL 97.1', 'Dallas, TX', [['nba', 'Mavericks']], 'KEGL'],
+  ['woai', 'WOAI 1200', 'WOAI 1200 AM', 'San Antonio, TX', [['nba', 'Spurs']], 'WOAI'],
+  ['wwls', 'The Sports Animal', 'WWLS-FM 98.1', 'Oklahoma City, OK', [['nba', 'Thunder']], 'WWLS'],
+  ['koa', 'KOA 850', 'KOA 850 AM / 94.1 FM', 'Denver, CO', [['nfl', 'Broncos'], ['mlb', 'Rockies']], 'KOA'],
+  ['altitude', 'Altitude Sports 92.5', 'KKSE-FM 92.5', 'Denver, CO', [['nba', 'Nuggets']], 'KKSE'],
+  ['kzns', 'The Zone Sports Network', 'KZNS 1280 AM / 97.5 FM', 'Salt Lake City, UT', [['nba', 'Jazz']], 'KZNS'],
+  ['kmvp', 'Arizona Sports 98.7', 'KMVP-FM 98.7', 'Phoenix, AZ', [['nfl', 'Cardinals'], ['mlb', 'Diamondbacks'], ['nba', 'Suns']], 'KMVP'],
+  ['komp', 'KOMP 92.3', 'KOMP 92.3', 'Las Vegas, NV', [['nfl', 'Raiders']], 'KOMP'],
+  ['kspn', 'ESPN LA 710', 'KSPN 710 AM', 'Los Angeles, CA', [['nba', 'Lakers']], 'KSPN'],
+  ['klac', 'AM 570 LA Sports', 'KLAC 570 AM', 'Los Angeles, CA', [['mlb', 'Dodgers'], ['nfl', 'Chargers'], ['nba', 'Clippers']], 'KLAC'], // Chargers, Clippers: check
+  ['kcbsfm', '93.1 Jack FM', 'KCBS-FM 93.1', 'Los Angeles, CA', [['nfl', 'Rams']], 'KCBS-FM'],
+  ['klaa', 'AM 830', 'KLAA 830 AM', 'Los Angeles, CA', [['mlb', 'Angels']], 'KLAA'],
+  ['kwfn', '97.3 The Fan', 'KWFN 97.3', 'San Diego, CA', [['mlb', 'Padres']], 'KWFN'],
+  ['knbr', 'KNBR 680', 'KNBR 680 AM / 104.5 FM', 'San Francisco, CA', [['nfl', '49ers'], ['mlb', 'Giants']], 'KNBR'],
+  ['kgmz', '95.7 The Game', 'KGMZ-FM 95.7', 'San Francisco, CA', [['nba', 'Warriors']], 'KGMZ'],
+  ['khtk', 'Sactown Sports 1140', 'KHTK 1140 AM', 'Sacramento, CA', [['nba', 'Kings']], 'KHTK'],
+  ['kste', 'KSTE 650', 'KSTE 650 AM', 'Sacramento, CA', [['mlb', 'Athletics']], 'KSTE'],
+  ['kpoj', 'Rip City Radio 620', 'KPOJ 620 AM', 'Portland, OR', [['nba', 'Trail Blazers']], 'KPOJ'],
+  ['kiro', 'Seattle Sports 710', 'KIRO 710 AM', 'Seattle, WA', [['nfl', 'Seahawks'], ['mlb', 'Mariners']], 'KIRO 710'],
 ];
+
+window.STATIONS = RAW.map(([id, name, dial, city, teams, tunein]) => {
+  const [lat, lon] = CITIES[city] || [];
+  return { id, name, dial, city, lat, lon, teams, tunein };
+}).concat([
+  // National networks: no distance, listed last.
+  { id: 'espnradio', name: 'ESPN Radio', dial: 'National', city: 'National network', teams: [], tunein: 'ESPN Radio' },
+  { id: 'foxsports', name: 'Fox Sports Radio', dial: 'National', city: 'National network', teams: [], tunein: 'Fox Sports Radio' },
+]);
