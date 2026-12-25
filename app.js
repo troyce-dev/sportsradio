@@ -154,7 +154,7 @@
   // First choice: TuneIn, looked up by our own server (api/stream.js).
   // Backup: radio-browser.info, a free public directory the page can ask directly.
   const overrides = store.get('gr-overrides', {});    // id -> url the user typed
-  const found = store.get('gr-streams', {});          // id -> { urls, at }
+  const found = store.get('gr-streams-2', {});          // id -> { urls, at }
   const KEEP = 3 * 3600e3;                            // TuneIn addresses can expire; refresh every few hours
 
   async function timedFetch(url, ms = 8000) {
@@ -164,8 +164,10 @@
 
   async function tuneinStreams(st) {
     try {
-      const q = /^s\d+$/.test(st.tunein) ? `id=${st.tunein}` : `q=${encodeURIComponent(st.tunein || st.name)}`;
-      const res = await timedFetch(`api/stream?${q}`, 12000);
+      const q = new URLSearchParams(/^s\d+$/.test(st.tunein) ? { id: st.tunein }
+        : st.dial === 'National' ? { network: 1, name: st.name }
+        : { call: st.tunein.split(' ')[0], name: st.name, dial: st.dial, city: st.city });
+      const res = await timedFetch(`api/stream?${q}`, 20000);
       if (!res.ok) return [];
       const data = await res.json();
       return (data.streams || []).map((x) => x.url);
@@ -177,7 +179,14 @@
       try {
         const res = await timedFetch(`${host}/json/stations/byname/${encodeURIComponent(st.tunein || st.name)}?hidebroken=true&order=clickcount&reverse=true&limit=10`, 6000);
         if (!res.ok) continue;
-        const rows = (await res.json()).filter((r) => r.countrycode === 'US' || r.countrycode === 'CA');
+        // Only accept an English station whose name has these exact call letters and dial number.
+        const call = (st.tunein || '').split(' ')[0].replace(/-(FM|AM)$/, '').toLowerCase();
+        const dials = st.dial.match(/\d+(\.\d+)?/g) || [];
+        const rows = (await res.json()).filter((r) => {
+          const words = (r.name || '').toLowerCase().split(/[^a-z0-9.]+/);
+          return (r.countrycode === 'US' || r.countrycode === 'CA') && (!r.language || /english/i.test(r.language))
+            && words.includes(call) && dials.some((d) => words.includes(d));
+        });
         return rows.map((r) => r.url_resolved || r.url).filter(Boolean);
       } catch {}
     }
@@ -192,13 +201,13 @@
     // Secure (https) streams first: phones refuse plain-http audio on a secure page.
     urls = [...new Set(urls)].sort((a, b) => b.startsWith('https:') - a.startsWith('https:')).slice(0, 6);
     found[st.id] = { urls, at: Date.now() };
-    store.set('gr-streams', found);
+    store.set('gr-streams-2', found);
     return urls;
   }
 
   function candidates(st) {
     if (overrides[st.id]) return [overrides[st.id]];
-    const list = st.stream ? [st.stream] : [];
+    const list = [...st.streams];
     for (const u of found[st.id]?.urls || []) if (!list.includes(u)) list.push(u);
     return list;
   }
@@ -214,9 +223,11 @@
     current = st; playing = false;
     setDetail('Connecting…');
     render();
-    if (!audio.src || audio.src === location.href) { audio.src = SILENT; audio.play().catch(() => {}); }
+    // Always leave the previous station first, so it can't keep playing under the new name.
+    if (hls) { hls.destroy(); hls = null; }
+    audio.src = SILENT; audio.play().catch(() => {});
     let list = candidates(st);
-    if (!list.length || (!overrides[st.id] && !st.stream && Date.now() - (found[st.id]?.at || 0) > KEEP)) {
+    if (!list.length || (!overrides[st.id] && !st.streams.length && Date.now() - (found[st.id]?.at || 0) > KEEP)) {
       await findStreams(st);
       if (my !== attempt) return;
       list = candidates(st);
@@ -227,8 +238,10 @@
         if (await tryUrl(url, my)) return;
       }
       if (pass === 0 && !overrides[st.id]) {          // refresh the lookup once and retry
+        const tried = list;
         const fresh = await findStreams(st, true);
-        list = fresh.filter((u) => !list.includes(u));
+        if (my !== attempt) return;
+        list = fresh.filter((u) => !tried.includes(u));
         if (!list.length) break;
       } else break;
     }
@@ -435,7 +448,7 @@
   setTimeout(async () => {
     for (const st of STATIONS) {
       const g = gameFor(st);
-      if (g && g.state !== 'post' && !overrides[st.id]) await findStreams(st);
+      if (g && g.state !== 'post' && !st.streams.length && !overrides[st.id]) await findStreams(st);
     }
   }, 4000);
 })();

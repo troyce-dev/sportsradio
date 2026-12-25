@@ -22,9 +22,9 @@ sleep timer.
 
 - **Live games**: ESPN's public scoreboard for the NFL, MLB, NBA, college football (all FBS
   games, so bowls and the playoff count), plus NHL and MLS for the Boston teams, is checked every minute. A station is live when one of its teams is playing.
-- **Streams**: `api/stream.js` runs on Vercel and asks TuneIn for the station's current stream
-  address (TuneIn does not let web pages ask directly). If TuneIn has nothing, the page tries
-  radio-browser.info. Tap **⋯** on a station to open it on TuneIn or paste your own stream address.
+- **Streams**: most stations use a direct stream listed under `STREAMS` in `stations.js`. For the rest,
+  `api/stream.js` asks TuneIn, and only accepts an English station whose call letters and dial match. If
+  neither works, the page tries radio-browser.info with the same rule, and otherwise plays nothing. Tap **⋯** on a station to open it on TuneIn or paste your own stream address.
 - **Blackouts**: some leagues replace game broadcasts on internet streams outside the team's home
   area, so a station can play other programming instead of the game.
 

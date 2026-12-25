@@ -1,12 +1,12 @@
 // Station list: one flagship station for every NFL, MLB and NBA team (plus a few extras).
 // Edit this file to fix a team, add a station, or change how its stream is found.
 //
-// Each station: [id, name, call letters / dial, city, teams, tunein, stream]
+// Each station: [id, name, call letters / dial, city, teams, tunein]
 //   teams   list of [league, team nickname], e.g. ['mlb', 'Red Sox'].
 //           The nickname must match the end of ESPN's team name ("Boston Red Sox").
 //   tunein  what to search for on TuneIn to find the stream (usually the call letters),
 //           or a TuneIn station id like 's12345' if you know it.
-//   stream  (optional) a direct stream address, tried before TuneIn.
+// Direct stream addresses are in STREAMS below and are tried before TuneIn.
 //
 // Team radio deals change. Lines marked "check" were the least certain when this was made.
 
@@ -48,13 +48,13 @@ const CITIES = {
 
 const RAW = [
   ['sportshub', '98.5 The Sports Hub', 'WBZ-FM 98.5', 'Boston, MA', [['nfl', 'Patriots'], ['nba', 'Celtics'], ['nhl', 'Bruins'], ['mls', 'Revolution']], 'WBZ-FM'],
-  ['weei', 'WEEI 93.7', 'WEEI-FM 93.7', 'Boston, MA', [['mlb', 'Red Sox']], 'WEEI-FM', 'https://live.amperwave.net/direct/audacy-weeifmaac-imc'],
-  ['wfan', 'WFAN Sports Radio', 'WFAN 660 AM / 101.9 FM', 'New York, NY', [['mlb', 'Yankees'], ['nfl', 'Giants'], ['nba', 'Nets']], 'WFAN'], // Nets: check
+  ['weei', 'WEEI 93.7', 'WEEI-FM 93.7', 'Boston, MA', [['mlb', 'Red Sox']], 'WEEI-FM'],
+  ['wfan', 'WFAN Sports Radio', 'WFAN 660 AM / 101.9 FM', 'New York, NY', [['mlb', 'Yankees'], ['nfl', 'Giants'], ['nba', 'Nets']], 'WFAN'],
   ['espnny', 'ESPN New York 880', 'WHSQ 880 AM', 'New York, NY', [['mlb', 'Mets'], ['nfl', 'Jets'], ['nba', 'Knicks'], ['nhl', 'Rangers']], 'WHSQ'],
   ['wip', 'SportsRadio 94WIP', 'WIP-FM 94.1', 'Philadelphia, PA', [['nfl', 'Eagles'], ['mlb', 'Phillies']], 'WIP-FM'],
   ['fanatic', '97.5 The Fanatic', 'WPEN 97.5', 'Philadelphia, PA', [['nba', '76ers']], 'WPEN'],
   ['wbal', 'WBAL / 98 Rock', 'WBAL 1090 AM / WIYY 97.9', 'Baltimore, MD', [['mlb', 'Orioles'], ['nfl', 'Ravens']], 'WBAL'],
-  ['thefan1067', '106.7 The Fan', 'WJFK-FM 106.7', 'Washington, DC', [['nfl', 'Commanders'], ['mlb', 'Nationals'], ['nba', 'Wizards'], ['ncaaf', 'Maryland Terrapins']], 'WJFK-FM'], // Wizards: check, Maryland: check
+  ['thefan1067', '106.7 The Fan', 'WJFK-FM 106.7', 'Washington, DC', [['nfl', 'Commanders'], ['mlb', 'Nationals'], ['nba', 'Wizards'], ['ncaaf', 'Maryland Terrapins']], 'WJFK-FM'], // Maryland: check
   ['fan590', 'Sportsnet 590 The Fan', 'CJCL 590 AM', 'Toronto, ON', [['mlb', 'Blue Jays'], ['nba', 'Raptors']], 'CJCL'],
   ['wgr', 'WGR 550 SportsRadio', 'WGR 550 AM', 'Buffalo, NY', [['nfl', 'Bills']], 'WGR'],
   ['wdve', 'WDVE 102.5', 'WDVE 102.5', 'Pittsburgh, PA', [['nfl', 'Steelers']], 'WDVE'],
@@ -67,27 +67,25 @@ const RAW = [
   ['espn1000', 'ESPN 1000', 'WMVP 1000 AM', 'Chicago, IL', [['nfl', 'Bears'], ['mlb', 'White Sox'], ['nba', 'Bulls']], 'WMVP'],
   ['score', '670 The Score', 'WSCR 670 AM', 'Chicago, IL', [['mlb', 'Cubs']], 'WSCR'],
   ['wtmj', 'WTMJ 620', 'WTMJ 620 AM', 'Milwaukee, WI', [['nfl', 'Packers'], ['mlb', 'Brewers'], ['nba', 'Bucks']], 'WTMJ'],
-  ['kfan', 'KFAN 100.3', 'KFAN-FM 100.3', 'Minneapolis, MN', [['nfl', 'Vikings'], ['nba', 'Timberwolves'], ['ncaaf', 'Minnesota Golden Gophers']], 'KFAN'], // Timberwolves: check, Minnesota: check
-  ['wcco', 'WCCO 830', 'WCCO 830 AM', 'Minneapolis, MN', [['mlb', 'Twins']], 'WCCO'],
+  ['kfan', 'KFAN 100.3', 'KFAN-FM 100.3', 'Minneapolis, MN', [['nfl', 'Vikings'], ['ncaaf', 'Minnesota Golden Gophers']], 'KFAN'], // Minnesota: check
+  ['wcco', 'WCCO 830', 'WCCO 830 AM', 'Minneapolis, MN', [['mlb', 'Twins'], ['nba', 'Timberwolves']], 'WCCO'],
   ['kmox', 'KMOX 1120', 'KMOX 1120 AM', 'St. Louis, MO', [['mlb', 'Cardinals']], 'KMOX'],
-  ['kcsp', '610 Sports', 'KCSP 610 AM', 'Kansas City, MO', [['nfl', 'Chiefs']], 'KCSP'],
-  ['kfnz', '96.5 The Fan', 'KFNZ-FM 96.5', 'Kansas City, MO', [['mlb', 'Royals']], 'KFNZ'],
+  ['kfnz', '96.5 The Fan', 'KFNZ-FM 96.5', 'Kansas City, MO', [['nfl', 'Chiefs'], ['mlb', 'Royals']], 'KFNZ'],
   ['wrfx', '99.7 The Fox', 'WRFX 99.7', 'Charlotte, NC', [['nfl', 'Panthers']], 'WRFX'],
-  ['wfnz', 'WFNZ 92.7', 'WFNZ-FM 92.7', 'Charlotte, NC', [['nba', 'Hornets']], 'WFNZ'], // check
+  ['wfnz', 'WFNZ 92.7', 'WFNZ-FM 92.7', 'Charlotte, NC', [['nba', 'Hornets']], 'WFNZ'],
   ['wcnn', '680 The Fan', 'WCNN 680 AM / 93.7 FM', 'Atlanta, GA', [['mlb', 'Braves']], 'WCNN'],
   ['wzgc', '92.9 The Game', 'WZGC 92.9', 'Atlanta, GA', [['nfl', 'Falcons'], ['nba', 'Hawks']], 'WZGC'],
   ['wgfx', '104.5 The Zone', 'WGFX 104.5', 'Nashville, TN', [['nfl', 'Titans'], ['ncaaf', 'Vanderbilt Commodores']], 'WGFX'], // Vanderbilt Commodores: check
-  ['whbq', 'Sports 56', 'WHBQ 560 AM', 'Memphis, TN', [['nba', 'Grizzlies']], 'WHBQ'],
+  ['wmfs', '92.9 ESPN', 'WMFS-FM 92.9', 'Memphis, TN', [['nba', 'Grizzlies']], 'WMFS'],
   ['wjxl', '1010 XL', 'WJXL 1010 AM / 92.5 FM', 'Jacksonville, FL', [['nfl', 'Jaguars']], 'WJXL'],
   ['wygm', '96.9 The Game', 'WYGM 96.9', 'Orlando, FL', [['nba', 'Magic']], 'WYGM'],
   ['wdae', 'WDAE 95.7', 'WDAE 620 AM / 95.7 FM', 'Tampa, FL', [['nfl', 'Buccaneers'], ['mlb', 'Rays']], 'WDAE'],
   ['wqam', 'WQAM', 'WQAM 560 AM / 104.3 FM', 'Miami, FL', [['nba', 'Heat'], ['mlb', 'Marlins']], 'WQAM'],
-  ['winz', 'Fox Sports 940', 'WINZ 940 AM', 'Miami, FL', [['nfl', 'Dolphins']], 'WINZ'], // check
+  ['winz', 'Fox Sports 940', 'WINZ 940 AM', 'Miami, FL', [['nfl', 'Dolphins']], 'WINZ'],
   ['wwl', 'WWL 870 / 105.3', 'WWL 870 AM', 'New Orleans, LA', [['nfl', 'Saints'], ['nba', 'Pelicans']], 'WWL'],
   ['kilt', 'SportsRadio 610', 'KILT 610 AM', 'Houston, TX', [['nfl', 'Texans']], 'KILT'],
   ['kbme', 'SportsTalk 790', 'KBME 790 AM', 'Houston, TX', [['mlb', 'Astros'], ['nba', 'Rockets']], 'KBME'],
-  ['krld', '105.3 The Fan', 'KRLD-FM 105.3', 'Dallas, TX', [['nfl', 'Cowboys'], ['mlb', 'Rangers']], 'KRLD-FM'],
-  ['kegl', '97.1 The Freak', 'KEGL 97.1', 'Dallas, TX', [['nba', 'Mavericks']], 'KEGL'],
+  ['krld', '105.3 The Fan', 'KRLD-FM 105.3', 'Dallas, TX', [['nfl', 'Cowboys'], ['mlb', 'Rangers'], ['nba', 'Mavericks']], 'KRLD-FM'],
   ['woai', 'WOAI 1200', 'WOAI 1200 AM', 'San Antonio, TX', [['nba', 'Spurs']], 'WOAI'],
   ['wwls', 'The Sports Animal', 'WWLS-FM 98.1', 'Oklahoma City, OK', [['nba', 'Thunder'], ['ncaaf', 'Oklahoma Sooners']], 'WWLS'], // Oklahoma Sooners: check
   ['koa', 'KOA 850', 'KOA 850 AM / 94.1 FM', 'Denver, CO', [['nfl', 'Broncos'], ['mlb', 'Rockies']], 'KOA'],
@@ -96,7 +94,8 @@ const RAW = [
   ['kmvp', 'Arizona Sports 98.7', 'KMVP-FM 98.7', 'Phoenix, AZ', [['nfl', 'Cardinals'], ['mlb', 'Diamondbacks'], ['nba', 'Suns']], 'KMVP'],
   ['komp', 'KOMP 92.3', 'KOMP 92.3', 'Las Vegas, NV', [['nfl', 'Raiders']], 'KOMP'],
   ['kspn', 'ESPN LA 710', 'KSPN 710 AM', 'Los Angeles, CA', [['nba', 'Lakers'], ['ncaaf', 'USC Trojans']], 'KSPN'], // USC Trojans: check
-  ['klac', 'AM 570 LA Sports', 'KLAC 570 AM', 'Los Angeles, CA', [['mlb', 'Dodgers'], ['nfl', 'Chargers'], ['nba', 'Clippers'], ['ncaaf', 'UCLA Bruins']], 'KLAC'], // Chargers, Clippers: check, UCLA: check
+  ['kysr', 'ALT 98.7', 'KYSR-FM 98.7', 'Los Angeles, CA', [['nfl', 'Chargers']], 'KYSR'],
+  ['klac', 'AM 570 LA Sports', 'KLAC 570 AM', 'Los Angeles, CA', [['mlb', 'Dodgers'], ['nba', 'Clippers'], ['ncaaf', 'UCLA Bruins']], 'KLAC'], // UCLA: check
   ['kcbsfm', '93.1 Jack FM', 'KCBS-FM 93.1', 'Los Angeles, CA', [['nfl', 'Rams']], 'KCBS-FM'],
   ['klaa', 'AM 830', 'KLAA 830 AM', 'Los Angeles, CA', [['mlb', 'Angels']], 'KLAA'],
   ['kwfn', '97.3 The Fan', 'KWFN 97.3', 'San Diego, CA', [['mlb', 'Padres']], 'KWFN'],
@@ -125,7 +124,7 @@ const RAW = [
   ['kabz', '103.7 The Buzz', 'KABZ 103.7', 'Little Rock, AR', [['ncaaf', 'Arkansas Razorbacks']], 'KABZ'],
   ['wgzz', 'WGZZ 94.3', 'WGZZ 94.3', 'Auburn, AL', [['ncaaf', 'Auburn Tigers']], 'WGZZ'], // check
   ['wruf', 'ESPN Gainesville 850', 'WRUF 850 AM', 'Gainesville, FL', [['ncaaf', 'Florida Gators']], 'WRUF'],
-  ['wsb', 'WSB 750 / 95.5', 'WSB 750 AM', 'Atlanta, GA', [['ncaaf', 'Georgia Bulldogs']], 'WSB 750'],
+  ['wsb', 'WSB 750 / 95.5', 'WSB 750 AM / 95.5 FM', 'Atlanta, GA', [['ncaaf', 'Georgia Bulldogs']], 'WSB 750'],
   ['wlap', 'WLAP 630', 'WLAP 630 AM', 'Lexington, KY', [['ncaaf', 'Kentucky Wildcats']], 'WLAP'], // check
   ['wdgl', 'Eagle 98.1', 'WDGL 98.1', 'Baton Rouge, LA', [['ncaaf', 'LSU Tigers']], 'WDGL'],
   ['wkbb', 'WKBB 100.9', 'WKBB 100.9', 'Starkville, MS', [['ncaaf', 'Mississippi State Bulldogs']], 'WKBB'], // check
@@ -137,11 +136,35 @@ const RAW = [
   ['wtaw', 'WTAW 1620', 'WTAW 1620 AM', 'College Station, TX', [['ncaaf', 'Texas A&M Aggies']], 'WTAW'],
 ];
 
-window.STATIONS = RAW.map(([id, name, dial, city, teams, tunein, stream]) => {
+// Direct streams, each found under the station's exact call letters.
+const audacy = (code) => [`https://live.amperwave.net/direct/audacy-${code}aac-imc`];
+const iheart = (n) => [`https://stream.revma.ihrhls.com/zc${n}/hls.m3u8`, `https://stream.revma.ihrhls.com/zc${n}`];
+const triton = (code) => [`https://playerservices.streamtheworld.com/api/livestream-redirect/${code}.aac`];
+const STREAMS = {
+  weei: audacy('weeifm'), wfan: audacy('wfanam'), wip: audacy('wipfm'), kilt: audacy('kiltam'), wgr: audacy('wgram'),
+  kdkafm: audacy('kdkafm'), wkrk: audacy('wkrkfm'), wxyt: audacy('wxytfm'), score: audacy('wscrfm'), wcco: audacy('wccoam'),
+  kmox: audacy('kmoxam'), kfnz: audacy('kfnzfm'), krld: audacy('krldfm'), wqam: audacy('wqamfm'), wwl: audacy('wwlam'),
+  kwfn: audacy('kwfnfm'), kgmz: audacy('kgmzfm'), kcbsfm: audacy('kcbsfm'), wwj: audacy('wwjam'), wzgc: audacy('wzgcfm'),
+  thefan1067: audacy('wjfkfm'), wmfs: audacy('wmfsfm'),
+  koa: iheart(389), kste: iheart(229), kvet: iheart(2185), wdae: iheart(673), wdve: iheart(2017), wiba: iheart(2661),
+  winz: iheart(565), wlap: iheart(965), wlw: iheart(1713), woai: iheart(2361), wrfx: iheart(1613), wtam: iheart(1749),
+  klac: iheart(189), kysr: iheart(201), kfan: iheart(1209), kbme: iheart(2257), kpoj: iheart(1965), wygm: iheart(601),
+  who: iheart(925), foxsports: iheart(4732),
+  fanatic: triton('WPENFMAAC'), wgfx: triton('WGFXFMAAC'), altitude: triton('KKSEFMAAC'), wbal: triton('WBALAMAAC'),
+  wwls: triton('WWLSAMAAC'), kugn: triton('KUGNAMAAC'), wfnz: triton('WFNZAMAAC'),
+  espnny: ['https://live.amperwave.net/manifest/goodkarma-whsqamaac-hlsc.m3u8'],
+  khtk: ['https://bonneville.cdnstream1.com/2616_48.aac'], kiro: ['https://bonneville.cdnstream1.com/2642_48.aac'],
+  kzns: ['https://bonneville.cdnstream1.com/2706_48.aac'],
+  kabz: ['https://oom-signalmedia.streamguys1.com/signalmedia/kabz-aac'], wsb: ['https://oom-cmg.streamguys1.com/atl750/atl750-tunein.mp3'],
+  fan590: ['https://rogers-hls.leanstream.co/rogers/tor590.stream/playlist.m3u8'],
+  whcc: ['https://soundmanagement.streamguys1.com/WHCC'], wrsc: ['https://ice23.securenetsystems.net/WRSC'],
+};
+
+window.STATIONS = RAW.map(([id, name, dial, city, teams, tunein]) => {
   const [lat, lon] = CITIES[city] || [];
-  return { id, name, dial, city, lat, lon, teams, tunein, stream };
+  return { id, name, dial, city, lat, lon, teams, tunein };
 }).concat([
   // National networks: no distance, listed last.
   { id: 'espnradio', name: 'ESPN Radio', dial: 'National', city: 'National network', teams: [], tunein: 'ESPN Radio' },
   { id: 'foxsports', name: 'Fox Sports Radio', dial: 'National', city: 'National network', teams: [], tunein: 'Fox Sports Radio' },
-]);
+]).map((s) => ({ ...s, streams: STREAMS[s.id] || [] }));
