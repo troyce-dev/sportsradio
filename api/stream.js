@@ -94,6 +94,16 @@ async function expand(url) {
   }
 }
 
+// TuneIn stamps the address with the location of whoever asked, which here is this server, not
+// the listener. Leave it out so the station sees the listener's own connection.
+function dropServerLocation(url) {
+  try {
+    const u = new URL(url);
+    for (const k of ['lat', 'lon', 'long']) u.searchParams.delete(k);
+    return u.toString();
+  } catch { return url; }
+}
+
 module.exports = async (req, res) => {
   const query = req.query || {};
   const get = (k) => String(query[k] || '').slice(0, 80);
@@ -114,7 +124,7 @@ module.exports = async (req, res) => {
       // TuneIn answers with a recorded "not available" message when it can't play a station.
       if (!item.url || item.element !== 'audio' || /cdn-cms\.tunein\.com/.test(item.url)) continue;
       for (const url of await expand(item.url)) {
-        streams.push({ url, type: item.media_type || '', bitrate: Number(item.bitrate) || 0 });
+        streams.push({ url: dropServerLocation(url), type: item.media_type || '', bitrate: Number(item.bitrate) || 0 });
       }
     }
     // HTTPS first (phones block plain-http audio on an https page), then higher reliability order as given.

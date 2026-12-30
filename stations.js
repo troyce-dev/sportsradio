@@ -157,6 +157,17 @@ const STREAMS = {
   kzns: ['https://bonneville.cdnstream1.com/2706_48.aac'],
   kabz: ['https://oom-signalmedia.streamguys1.com/signalmedia/kabz-aac'], wsb: ['https://oom-cmg.streamguys1.com/atl750/atl750-tunein.mp3'],
   fan590: ['https://rogers-hls.leanstream.co/rogers/tor590.stream/playlist.m3u8'],
+  // Listed directly so the stream sees your own connection. Through TuneIn these came back
+  // marked with the web server's location (Virginia).
+  sportshub: triton('WBZFMAAC'), knbr: triton('KNBRAMAAC'), wjr: triton('WJRAMAAC'), komp: triton('KOMPFMAAC'),
+  klin: triton('KLINAMAAC'), wjox: triton('WJOXFMAAC'), wnkt: triton('WNKTFMAAC'), wctc: triton('WCTCAMAAC'),
+  wnml: triton('WNMLAMAAC'), wfni: ['https://playerservices.streamtheworld.com/api/livestream-redirect/WIBCHD2.mp3'],
+  kmvp: ['https://bonneville.cdnstream1.com/2699_48.aac'],
+  espn1000: ['https://live.amperwave.net/manifest/goodkarma-wmvpamaac-hlsc1.m3u8'],
+  kspn: ['https://live.amperwave.net/manifest/goodkarma-kspnamaac-hlsc.m3u8'],
+  wtmj: ['https://live.amperwave.net/manifest/goodkarma-wtmjamaac-hlsc.m3u8'],
+  wdgl: ['https://live.amperwave.net/direct/guaranty-wdglfmaac-ibc1'], wgn: ['https://live.amperwave.net/direct/wgnam-wgnammp3-imc2'],
+  espnradio: ['https://live.amperwave.net/direct/espn-network-48', 'https://live.amperwave.net/manifest/espn-network-cloud.m3u8'],
   whcc: ['https://soundmanagement.streamguys1.com/WHCC'], wrsc: ['https://ice23.securenetsystems.net/WRSC'],
 };
 
@@ -164,7 +175,8 @@ window.STATIONS = RAW.map(([id, name, dial, city, teams, tunein]) => {
   const [lat, lon] = CITIES[city] || [];
   return { id, name, dial, city, lat, lon, teams, tunein };
 }).concat([
-  // National networks: no distance, listed last.
-  { id: 'espnradio', name: 'ESPN Radio', dial: 'National', city: 'National network', teams: [], tunein: 'ESPN Radio' },
+  // National networks: no distance, listed last unless a game is on.
+  // radio: ESPN's code for the network, used to find the games it broadcasts.
+  { id: 'espnradio', name: 'ESPN Radio', dial: 'National', city: 'National network', teams: [], tunein: 'ESPN Radio', radio: 'ERADM' },
   { id: 'foxsports', name: 'Fox Sports Radio', dial: 'National', city: 'National network', teams: [], tunein: 'Fox Sports Radio' },
 ]).map((s) => ({ ...s, streams: STREAMS[s.id] || [] }));

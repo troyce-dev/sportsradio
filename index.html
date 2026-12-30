@@ -33,6 +33,10 @@
       <h2>Live games now, closest first</h2>
       <ul id="live-list" class="list"></ul>
     </section>
+    <section id="away-section" hidden>
+      <h2>Live out-of-town games, may be blocked here</h2>
+      <ul id="away-list" class="list"></ul>
+    </section>
     <section id="later-section" hidden>
       <h2>Later today, closest first</h2>
       <ul id="later-list" class="list"></ul>
@@ -41,8 +45,9 @@
       <h2 id="all-heading">Stations, closest to Boston first</h2>
       <ul id="list" class="list"></ul>
     </section>
-    <p class="note">Live games come from ESPN's public scoreboard; streams come from TuneIn. Some leagues replace
-      game broadcasts on internet streams outside the team's home area, so a station can play talk instead of the game.</p>
+    <p class="note">Live games come from ESPN's public scoreboard; streams come from the stations and TuneIn.
+      Pro teams usually limit internet game broadcasts to their home area. This app never asks for your location;
+      the station decides. ESPN Radio's national games are the best bet when no Boston team is playing.</p>
   </main>
 
   <footer id="player" hidden>
@@ -77,6 +82,7 @@
       <h3 id="sd-name"></h3>
       <p class="sub" id="sd-sub"></p>
       <p id="sd-teams"></p>
+      <a id="sd-official" href="#" target="_blank" rel="noopener" hidden></a>
       <a id="sd-site" href="#" target="_blank" rel="noopener">Find it on TuneIn</a>
       <label>Stream address (leave blank to find it automatically)
         <input id="sd-stream" type="url" placeholder="https://…">

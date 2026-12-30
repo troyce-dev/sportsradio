@@ -25,6 +25,8 @@ sleep timer.
 - **Streams**: most stations use a direct stream listed under `STREAMS` in `stations.js`. For the rest,
   `api/stream.js` asks TuneIn, and only accepts an English station whose call letters and dial match. If
   neither works, the page tries radio-browser.info with the same rule, and otherwise plays nothing. Tap **⋯** on a station to open it on TuneIn or paste your own stream address.
+- **Order**: Boston, then ESPN Radio's national games, then out-of-town pro games, which are labeled because
+  the team's station may block them. Distance is measured from Boston; the phone's location is never requested.
 - **Blackouts**: some leagues replace game broadcasts on internet streams outside the team's home
   area, so a station can play other programming instead of the game.
 

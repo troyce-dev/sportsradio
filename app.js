@@ -55,15 +55,21 @@
 
   const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
+  // ESPN lists national radio broadcasts next to the TV ones ("ERADM" is ESPN Radio).
+  const onRadio = (comp, code) => (comp?.geoBroadcasts || []).some((b) => b.type?.shortName === 'Radio'
+    && b.market?.type === 'National' && b.media?.shortName === code);
+
   // Summarise a station's game today: { state: 'in'|'soon'|'pre'|'post', text, start }
   function gameFor(st) {
     let best = null;
     const rank = { in: 0, soon: 1, pre: 2, post: 3 };
-    for (const [lg, team] of st.teams) {
+    // A national network carries whatever games ESPN lists it for, not particular teams.
+    const wanted = st.radio ? Object.keys(LEAGUES).map((lg) => [lg, null]) : st.teams;
+    for (const [lg, team] of wanted) {
       for (const ev of games[lg] || []) {
         const comp = ev.competitions?.[0];
         const teams = comp?.competitors || [];
-        if (!teams.some((c) => (c.team?.displayName || '').endsWith(team))) continue;
+        if (st.radio ? !onRadio(comp, st.radio) : !teams.some((c) => (c.team?.displayName || '').endsWith(team))) continue;
         let state = ev.status?.type?.state || 'pre';
         const start = new Date(ev.date);
         // ESPN shows next season's opener during the off-season: only count games that are
@@ -80,7 +86,7 @@
         } else {
           text = `${ab(away)} ${away?.score ?? ''} – ${ab(home)} ${home?.score ?? ''} · ${ev.status?.type?.shortDetail || ''}`;
         }
-        const g = { state, text, line: `${LEAGUES[lg].label} · ${text}`, start, league: LEAGUES[lg].label };
+        const g = { state, text, line: `${LEAGUES[lg].label} · ${text}`, start, lg, id: ev.id, league: LEAGUES[lg].label };
         if (!best || rank[g.state] < rank[best.state] || (rank[g.state] === rank[best.state] && g.start < best.start)) best = g;
       }
     }
@@ -91,6 +97,17 @@
   let current = null;        // station being played
   let playing = false;
 
+  // Pro teams' stations usually may only stream games to fans near the team. Boston stands in for
+  // the listener, so the app never needs the phone's location.
+  const HOME_MILES = 90;
+  const OFFICIAL = {
+    nba: ['NBA League Pass Audio (paid)', 'https://support.watch.nba.com/hc/en-us/articles/44106506235031-NBA-League-Pass-Audio'],
+    nfl: ['NFL+ live audio (paid)', 'https://support.nfl.com/hc/en-us/articles/35869715432468-What-games-can-I-listen-to-with-live-audio-on-NFL'],
+    mlb: ['MLB+ live audio (paid)', 'https://www.mlb.com/live-stream-games/subscribe/mlbplus'],
+    nhl: ['NHL team audio', 'https://www.nhl.com/info/team-audio'],
+  };
+  const outOfTown = (st, g) => !!g && g.state !== 'post' && !st.radio && !!OFFICIAL[g.lg] && st.dist > HOME_MILES;
+
   function card(st) {
     const g = gameFor(st);
     const live = g && g.state === 'in';
@@ -99,6 +116,7 @@
     if (g && g.state === 'in') game = `<div class="game">${esc(g.line)}</div>`;
     else if (g && (g.state === 'soon' || g.state === 'pre')) game = `<div class="game later">${g.state === 'soon' ? 'Starting soon · ' : 'Tonight · '}${esc(g.line)}</div>`;
     else if (g && g.state === 'post') game = `<div class="game" style="color:var(--dim)">Final · ${esc(g.line.replace(/ · [^·]*$/, ''))}</div>`;
+    if (outOfTown(st, g)) game += '<div class="limit">May be blocked outside the team’s area</div>';
     const badge = live ? '<span class="badge">LIVE</span>' : g?.state === 'soon' ? '<span class="badge eq">SOON</span>' : '';
     const chips = st.teams.length ? `<div class="chips">${st.teams.map((t) => `<span class="chip">${esc(t[1])} <small>${esc(LEAGUES[t[0]].label)}</small></span>`).join('')}</div>` : '';
     const cls = ['st', live && 'live', current === st && 'playing'].filter(Boolean).join(' ');
@@ -127,16 +145,22 @@
   function render() {
     const all = STATIONS.map((s) => ({ s, g: gameFor(s) }));
     const pinned = PINNED.map((id) => all.find((x) => x.s.id === id)).filter(Boolean);
-    const inFilter = (x) => filter === 'all' || x.s.teams.some((t) => t[0] === filter);
+    const inFilter = (x) => filter === 'all' || x.s.teams.some((t) => t[0] === filter) || (x.s.radio && x.g?.lg === filter);
     const withGame = all.filter((x) => !pinned.includes(x) && inFilter(x));
-    const byDist = (a, b) => a.s.dist - b.s.dist || a.s.name.localeCompare(b.s.name);
+    // A game on national radio isn't tied to a team's home area, so it goes ahead of out-of-town stations.
+    const near = (x) => (x.s.radio && x.g && x.g.state !== 'post' ? 0 : x.s.dist);
+    const byDist = (a, b) => (near(a) === near(b) ? 0 : near(a) - near(b)) || a.s.name.localeCompare(b.s.name);
     const onAir = withGame.filter((x) => x.g && (x.g.state === 'in' || x.g.state === 'soon'))
       .sort((a, b) => (a.g.state === 'in' ? 0 : 1) - (b.g.state === 'in' ? 0 : 1) || byDist(a, b));
-    const later = withGame.filter((x) => x.g && x.g.state === 'pre').sort(byDist);
+    const away = onAir.filter((x) => outOfTown(x.s, x.g)), near90 = onAir.filter((x) => !away.includes(x));
+    const later = withGame.filter((x) => x.g && x.g.state === 'pre')
+      .sort((a, b) => outOfTown(a.s, a.g) - outOfTown(b.s, b.g) || byDist(a, b));
     const rest = withGame.filter((x) => !onAir.includes(x) && !later.includes(x)).sort(byDist);
     $('pinned-list').innerHTML = pinned.map((x) => card(x.s)).join('');
-    $('live-section').hidden = !onAir.length;
-    $('live-list').innerHTML = onAir.map((x) => card(x.s)).join('');
+    $('live-section').hidden = !near90.length;
+    $('live-list').innerHTML = near90.map((x) => card(x.s)).join('');
+    $('away-section').hidden = !away.length;
+    $('away-list').innerHTML = away.map((x) => card(x.s)).join('');
     $('later-section').hidden = !later.length;
     $('later-list').innerHTML = later.map((x) => card(x.s)).join('');
     $('list').innerHTML = rest.map((x) => card(x.s)).join('');
@@ -338,7 +362,7 @@
 
   // ---------- sleep timer ----------
   let sleepEnd = null;        // time (ms) to stop
-  let sleepGame = null;       // station id: stop when its game ends
+  let sleepGame = null;       // game id: stop when that game ends
   let fading = false;
   const SLEEP_CHOICES = [15, 30, 45, 60, 90, 120];
 
@@ -348,7 +372,7 @@
     tick();
   }
   function setSleepGame() {
-    sleepGame = current?.id || null;
+    sleepGame = (current && gameFor(current)?.id) || null;
     sleepEnd = Date.now() + 5 * 3600000;      // safety cap: never run more than 5 hours
     tick();
   }
@@ -376,9 +400,8 @@
 
   function checkSleepForGameEnd() {
     if (!sleepGame) return;
-    const st = STATIONS.find((s) => s.id === sleepGame);
-    const g = st && gameFor(st);
-    if (!g || g.state === 'post') {
+    const ev = Object.values(games).flat().find((x) => x.id === sleepGame);
+    if (!ev || ev.status?.type?.state === 'post') {
       // Give the post-game wrap-up a couple of minutes, then turn off.
       sleepGame = null; sleepEnd = Date.now() + 2 * 60000; tick();
     }
@@ -411,6 +434,11 @@
     $('sd-name').textContent = st.name;
     $('sd-sub').textContent = [st.dial, st.city, Number.isFinite(st.dist) ? `${Math.round(st.dist)} miles from Boston` : ''].filter(Boolean).join(' · ');
     $('sd-teams').textContent = st.teams.length ? `Games: ${st.teams.map((t) => `${t[1]} (${LEAGUES[t[0]].label})`).join(', ')}` : 'National sports talk and network games';
+    if (st.radio) $('sd-teams').textContent = 'National broadcasts: bowls and the playoff, plus selected NBA and MLB games';
+    const g = gameFor(st);
+    const lg = outOfTown(st, g) ? g.lg : st.dist > HOME_MILES && !st.radio ? st.teams.map((t) => t[0]).find((l) => OFFICIAL[l]) : null;
+    $('sd-official').hidden = !lg;
+    if (lg) { $('sd-official').textContent = `Hear any team: ${OFFICIAL[lg][0]}`; $('sd-official').href = OFFICIAL[lg][1]; }
     $('sd-site').href = `https://tunein.com/search/?query=${encodeURIComponent(st.tunein || st.name)}`;
     $('sd-stream').value = overrides[st.id] || '';
     const c = candidates(st);

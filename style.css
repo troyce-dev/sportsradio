@@ -76,3 +76,7 @@ label.custom input { width: 7em; margin: 0; }
 .filters button[aria-pressed="true"] { background: var(--accent); color: #0c2340; border-color: var(--accent); font-weight: 700; }
 /* Keep the iPhone clock and battery readable when the list scrolls under them. */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 5; }
+
+.limit { margin-top: 4px; font-size: 13px; color: var(--dim); }
+#sd-official { display: block; color: var(--accent); margin-bottom: 10px; }
+#sd-official[hidden] { display: none; }
